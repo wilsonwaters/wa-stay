@@ -343,7 +343,7 @@ git push origin main --tags
 
 Before tagging, check the website (`site/`) still describes the release: features, "Soon" labels, providers, supported Windows versions and screenshots ([Website](#website)).
 
-Pushing a `v*` tag triggers `.github/workflows/build.yml`: **ci** (type-check, lint, test, test:tz) -> **build-windows** (electron-builder, with `MAPBOX_ACCESS_TOKEN`) -> **release** (draft GitHub release with artifacts). Go to GitHub Releases to publish the draft. Publishing target: `wilsonwaters/wa-stay` (`electron-builder.json`); the repository must be renamed before 2.0.0 is published, and `parkstay-bookings` never recreated (v1.x installs update through the redirect).
+Pushing a `v*` tag triggers `.github/workflows/build.yml`: **ci** (type-check, lint, test, test:tz) alongside **build-windows** (electron-builder, with `MAPBOX_ACCESS_TOKEN`), then **release** once both have passed (draft GitHub release with artifacts). The workflow also runs on pull requests and by hand, but not on pushes to `main` (`ci.yml` covers those), so a release builds once. Go to GitHub Releases to publish the draft. Publishing target: `wilsonwaters/wa-stay` (`electron-builder.json`); the repository must be renamed before 2.0.0 is published, and `parkstay-bookings` never recreated (v1.x installs update through the redirect).
 
 Key scripts: `npm run dist:win` (local test build), `npm run release:win` (build + publish).
 

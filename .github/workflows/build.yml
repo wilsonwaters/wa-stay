@@ -1,10 +1,10 @@
 name: WA Stay Build and Release
 
+# Not on pushes to main: a release pushes main and its tag together, so a branch trigger ran this
+# whole workflow twice on the release commit, once for an installer nobody released. ci.yml
+# covers pushes to main; a pull request has already built its installer here.
 on:
   push:
-    branches:
-      - main
-      - develop
     tags:
       - 'v*'
   pull_request:
@@ -66,10 +66,11 @@ jobs:
           flags: unittests
           name: codecov-umbrella
 
+  # Runs alongside ci rather than after it, so a tag takes the longer of the two, not their sum.
+  # The release job below still waits for both.
   build-windows:
     name: Build Windows
     runs-on: windows-latest
-    needs: ci
 
     steps:
       - name: Checkout code
@@ -146,9 +147,10 @@ jobs:
             release/latest.yml
           retention-days: 14
 
+  # No draft release unless every ci job and the build passed.
   release:
     name: Create Release
-    needs: build-windows
+    needs: [ci, build-windows]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     permissions:

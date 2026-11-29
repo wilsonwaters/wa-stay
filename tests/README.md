@@ -603,8 +603,9 @@ open coverage/index.html
 
 The workflows are `.github/workflows/ci.yml` (lint and format, type-check, Jest with coverage
 on Ubuntu, Windows and macOS plus `npm run test:tz`, a build check, the Electron smoke tests and
-the packaged smoke check) and `.github/workflows/build.yml` (the release build, which runs the
-Jest suite and `test:tz` first). Every job runs on Node 24 (`.nvmrc`), and none rebuilds
+the packaged smoke check) and `.github/workflows/build.yml` (the Windows build, on pull requests
+and release tags; it runs the Jest suite and `test:tz` beside the build, and a tag's draft
+release waits for both). Every job runs on Node 24 (`.nvmrc`), and none rebuilds
 better-sqlite3: its prebuilt binary serves Node and Electron alike.
 
 The Electron smoke tests need a display and the Electron binary, so they run in their own job
