@@ -56,8 +56,9 @@ npm run build
 ```
 
 Optionally build the installer locally (`npm run dist:win`, into `release/`) and run the
-Electron smoke tests ([development](development.md#electron-smoke-tests)). CI runs both, and the
-packaged smoke check, on every push to `main`.
+Electron smoke tests ([development](development.md#electron-smoke-tests)). CI builds the
+installer on every pull request, and runs the smoke tests and the packaged smoke check on every
+pull request and push to `main`.
 
 ### 3. Update CHANGELOG.md
 
@@ -147,17 +148,20 @@ For GitHub → the repository's About settings:
 
 ## The pipeline
 
-**WA Stay Build and Release** (`.github/workflows/build.yml`) runs on pushes to `main` and
-`develop`, pull requests, `v*` tags and by hand:
+**WA Stay Build and Release** (`.github/workflows/build.yml`) runs on pull requests, `v*` tags
+and by hand. It does not run on pushes to `main`: a release pushes `main` and its tag together,
+and the tag's run is the one that builds the release. `ci` and `build-windows` run side by side,
+and a tag's `release` waits for both:
 
 ```text
-ci (ubuntu, windows): type-check, lint, test:coverage, test:tz
-  -> build-windows: npm run build (with MAPBOX_ACCESS_TOKEN), icon check,
-                    electron-builder --win --publish never (signed when CSC_LINK is set),
-                    checks WA Stay.exe's fuses, asar integrity record and better-sqlite3
-                    binary (scripts/check-windows-package.js),
-                    uploads the .exe files, the installer's .blockmap and latest.yml
-    -> release (tags only): a draft GitHub release with the artifacts
+ci (ubuntu, windows): type-check, lint, format:check, test:coverage, test:tz
+build-windows: npm run build (with MAPBOX_ACCESS_TOKEN), icon check,
+               electron-builder --win --publish never (signed when CSC_LINK is set),
+               checks WA Stay.exe's fuses, asar integrity record and better-sqlite3
+               binary (scripts/check-windows-package.js),
+               uploads the .exe files, the installer's .blockmap and latest.yml
+  -> release (tags only, once ci and build-windows have both passed):
+     a draft GitHub release with the artifacts
 ```
 
 **WA Stay CI** (`.github/workflows/ci.yml`) runs on pushes and pull requests: lint and
