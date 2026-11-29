@@ -302,6 +302,26 @@ pages, so it gets nothing of the app (`src/main/app/provider-windows.ts`):
   confirmation page has not been seen, so a stay paid in its cart is never marked booked. The
   app never sees card details: they are typed into the provider's own payment pages.
 
+### Security-check windows
+
+A provider whose site asks for a security check a person passes in a browser (Stay Rottnest's
+Cloudflare challenge) declares `verification`, and a check the person started that met one
+offers **Open security check** (`src/main/providers/verification.ts`). The window is a provider
+window like the others, of kind `verification` ("Stay Rottnest — Security check · {host}"), with
+the same rules: its first page is the provider's own search for the person's stay, top-level
+pages stay on the provider's origins, and no script of the app runs in it. It runs on the
+provider's partition, so what the person passes there is in the cookies the provider's own
+requests then send:
+
+- **The person passes it, never the app.** WA Stay neither reads nor fills the page; it only
+  notices that a page on the provider's origins loaded with a 2xx status, and then closes the
+  window and asks the check again. Closing the window first asks nothing.
+- **Only for what the person starts.** It opens only when the person asks, for a place's check
+  or Explore's counts. A provider with it has no watches (`CONSISTENCY_RULES`), so nothing runs
+  in the background on what the person passed.
+- **Nothing else changes.** A challenge still starts the provider's cool-down; passing it ends
+  that one, and a check challenged again counts as a block in a row.
+
 ### RAC's cart guard
 
 RAC's auto-cart (an experiment, off by default) adds a stay to the person's RAC cart, which the

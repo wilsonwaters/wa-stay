@@ -21,6 +21,7 @@ import {
   ProviderHttpError,
   ProviderParseError,
   ProviderTimeoutError,
+  VerificationRequiredError,
 } from '@main/providers/sdk/errors';
 
 describe('toFtsQuery', () => {
@@ -64,6 +65,14 @@ describe('toFtsQuery', () => {
 describe('catalogErrorCode', () => {
   it('an access gate (queue) failure is access-gate', () => {
     expect(catalogErrorCode(new AccessGateError('fake', 'waiting'))).toBe('access-gate');
+  });
+
+  it('a security check the person passes in a window is verification, not http', () => {
+    expect(
+      catalogErrorCode(
+        new VerificationRequiredError({ providerId: 'p', url: 'https://x', message: 'check' })
+      )
+    ).toBe('verification');
   });
 
   it('a timeout is timeout', () => {

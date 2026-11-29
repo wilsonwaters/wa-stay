@@ -34,6 +34,7 @@ export type AvailabilityState =
   | 'offline-booking'
   | 'check-dates'
   | 'notice'
+  | 'verify'
   | 'not-supported'
   | 'error'
   | 'loading'
@@ -207,7 +208,8 @@ function splitKinds(
  * The place's availability state. Precedence, first match wins: `no-dates` (no stay),
  * `offline-booking` (not bookable online), `check-dates` (the provider checks one place at a
  * time but not in bulk), `not-supported` (no availability at all), `notice` (its notice is not
- * accepted, so it was not asked: `NOTICE_REQUIRED`), `error`, `loading`, then
+ * accepted, so it was not asked: `NOTICE_REQUIRED`), `verify` (its site asks for a security
+ * check the person passes in a window: `VERIFICATION_REQUIRED`), `error`, `loading`, then
  * from the provider's entry `refused` (its published rules refuse the stay: `entry.refused`),
  * `opens` (not on sale yet: `entry.opensAt`), `available` (a unit free every night), `split`
  * (no unit free every night, but every night free by moving between units, where the provider
@@ -237,6 +239,8 @@ export function deriveAvailability(
     case 'error':
       // Not asked: the person has not accepted the provider's notice (§12.37)
       if (input.errorCode === 'NOTICE_REQUIRED') return { state: 'notice' };
+      // Its site asks for a security check the person passes in a window (§12.41)
+      if (input.errorCode === 'VERIFICATION_REQUIRED') return { state: 'verify' };
       return {
         state: 'error',
         queue: input.errorCode === 'ACCESS_GATE' && capabilities.accessGate === true,
@@ -369,6 +373,13 @@ export function availabilityLabel(
         card: `Read ${shortName}'s notice to check dates`,
         tone: 'neutral',
       };
+    case 'verify':
+      // The security check is offered once, above the list
+      return {
+        pill: NO_STATE_PILL,
+        card: `Pass ${shortName}'s security check to see dates`,
+        tone: 'neutral',
+      };
     case 'offline-booking':
       // The card already says "Info only".
       return { pill: 'Info only', card: null, tone: 'neutral' };
@@ -402,6 +413,7 @@ const RANK: Record<AvailabilityState, number> = {
   refused: 3,
   'check-dates': 4,
   notice: 4,
+  verify: 4,
   'offline-booking': 5,
   'not-supported': 6,
   unknown: 7,

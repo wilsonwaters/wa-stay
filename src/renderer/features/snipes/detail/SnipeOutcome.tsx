@@ -25,7 +25,8 @@ export interface SnipeOutcomeProps {
 /**
  * What a snipe has come to, under its page's header: the hold to pay for (or, let go here, how it
  * ended), the alert sent (what was free and "Book on {shortName}"), the booking, an Open Day
- * plan's reminders sent (with "Watch for cancellations" for a stay it didn't get, §12.39), or
+ * plan's reminders sent (with "Watch for cancellations" for a stay it didn't get, §12.39, or,
+ * where the provider has no watches, "Check for cancellations" on the place's page, §12.41), or
  * why it stopped; and, while a snipe that holds runs, the provider's account (a hint where it is
  * optional, §12.32). An alert needs no account.
  */
@@ -78,7 +79,21 @@ export function SnipeOutcome({ snipe, manifest, actions, units, today, now }: Sn
               : a watch checks {provider} and alerts you when the dates come free.
             </>
           ) : (
-            <>Look again on {provider} for cancellations.</>
+            <>
+              <Link
+                to={ROUTES.placeDetail(snipe.providerId, snipe.location.externalId, {
+                  arrival: snipe.stay.arrival,
+                  departure: snipe.stay.departure,
+                  adults: snipe.stay.adults,
+                  ...(snipe.stay.children ? { children: snipe.stay.children } : {}),
+                  ...(snipe.unitKinds.length ? { stayTypes: snipe.unitKinds } : {}),
+                })}
+                className="font-semibold underline"
+              >
+                Check for cancellations
+              </Link>
+              : check its dates on {provider} from the place&apos;s page, whenever you like.
+            </>
           )}
         </Notice>
       )}

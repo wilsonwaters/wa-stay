@@ -290,6 +290,26 @@ export const CONSISTENCY_RULES: readonly ConsistencyRule[] = [
       p.stayRules && !fn(p.stayRules.check) ? 'stayRules needs stayRules.check' : undefined,
   },
   {
+    rule: 'verification',
+    violation: (p) => {
+      const v = p.verification;
+      if (!v) return undefined;
+      if (!fn(v.url) || !fn(v.verified)) return 'verification needs url and verified';
+      if (!v.origins.length || !v.origins.every(isHttpsOriginPattern)) {
+        return 'verification.origins must be https origins or https://*.<domain> patterns';
+      }
+      return undefined;
+    },
+  },
+  {
+    // The person passes a security check only for a check they started: no watch runs on it
+    rule: 'verification/watches',
+    violation: (p) =>
+      p.verification && p.manifest.capabilities.watches
+        ? 'a provider with verification has no watches'
+        : undefined,
+  },
+  {
     rule: 'snipes',
     violation: (p) =>
       p.manifest.capabilities.snipes &&

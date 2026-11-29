@@ -87,8 +87,10 @@ snipe in it is a **plan**:
 - **Have ready:** your choices in order, dates that can move, the party within what a type
   sleeps, your Stay Rottnest profile, your own mobile for the waiting room's passcode, a Visa or
   Mastercard, a keyholder for a second unit, and only what you need.
-- **Afterwards:** the plan reads **Reminders sent**, with **Watch for cancellations**, which
-  opens a watch for the same stay. A plan can't be armed again once its Open Day has passed.
+- **Afterwards:** the plan reads **Reminders sent**, with **Check for cancellations**, which
+  opens the place's page with the same stay (Stay Rottnest has no watches: WA Stay checks it only
+  when you ask). Where a booking site has watches, it offers **Watch for cancellations** instead.
+  A plan can't be armed again once its Open Day has passed.
 
 A plan makes no attempts and has no timing or **Run now**; its card and page say its next
 reminder. The place page's Site Sniper button reads **Set release reminders** for Stay Rottnest, for

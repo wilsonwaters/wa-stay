@@ -17,6 +17,11 @@
  *   block in a row (with no answer between), up to 7 days, or longer when `Retry-After` asks (up
  *   to 7 days). It is kept in the provider's state, so a restart honours it. Nothing is
  *   retried, solved or worked around (§9.5).
+ * - **A security check** (a challenge) is such a block, thrown as `VerificationRequiredError`,
+ *   and so is every request refused during its cool-down. The person may pass the check in
+ *   WA Stay's window on this partition (architecture-notes §12.41); `liftChallenge` then ends
+ *   the cool-down and keeps its count, so a check challenged again after that is a block in a
+ *   row. WA Stay itself never answers the check.
  * - **Quiet on Open Days.** From 5:30 am to noon Perth on an Open Day, every request is refused
  *   before it is sent (`openDayQuietUntil`, §9.4).
  * - **The app's one browser identity.** The client sets only `Accept`: the partition presents
@@ -29,7 +34,12 @@ import type { ProviderId, StayQuery } from '@shared/types/provider.types';
 import { todayIn } from '@shared/utils/calendar-date';
 import { createLimiter, type Limiter } from '../sdk/concurrency';
 import type { ProviderLogger } from '../sdk/context';
-import { ProviderError, ProviderHttpError, throwIfAborted } from '../sdk/errors';
+import {
+  ProviderError,
+  ProviderHttpError,
+  throwIfAborted,
+  VerificationRequiredError,
+} from '../sdk/errors';
 import type { HttpClient, HttpResponse } from '../sdk/http';
 import type { KeyValueStore } from '../sdk/kv-store';
 import { ROTTNEST_BOOKINGS_URL, ROTTNEST_RESULTS_PATH, searchQuery } from './links';
@@ -259,6 +269,20 @@ export class RottnestClient {
   }
 
   /**
+   * The person passed Stay Rottnest's security check in WA Stay's window (§12.41): a challenge's
+   * cool-down ends now. Its count stays, so a check challenged again is a block in a row, and a
+   * cool-down from a 403, a 429 or a waiting room is left as it is.
+   */
+  async liftChallenge(): Promise<void> {
+    const stored = await this.deps.state.get<unknown>(ROTTNEST_BLOCK_STATE_KEY);
+    if (!isStoredBlock(stored) || stored.cause !== 'challenge') return;
+    const now = this.deps.clock();
+    if (Date.parse(stored.until) <= now.getTime()) return;
+    await this.deps.state.set(ROTTNEST_BLOCK_STATE_KEY, { ...stored, until: now.toISOString() });
+    this.deps.logger.info('Security check passed in its window; checks may be asked again');
+  }
+
+  /**
    * The cool-down in force now, if any. One that ends further from now than its own length (the
    * clock was set back) is cut to that length from now, and kept so.
    */
@@ -311,13 +335,17 @@ export class RottnestClient {
   }
 
   private blockError(url: string, block: StoredBlock): ProviderHttpError {
-    const why =
-      block.cause === 'challenge'
-        ? 'a security check'
-        : block.cause === 'waiting-room'
-          ? 'its waiting room'
-          : `HTTP ${block.status}`;
     const until = this.when.format(new Date(block.until)).replace(',', '');
+    if (block.cause === 'challenge') {
+      return new VerificationRequiredError({
+        providerId: this.deps.providerId,
+        url,
+        message:
+          `${this.deps.providerName} asks for its security check. Pass it in WA Stay's window, ` +
+          `or WA Stay won't ask again until ${until}.`,
+      });
+    }
+    const why = block.cause === 'waiting-room' ? 'its waiting room' : `HTTP ${block.status}`;
     return new ProviderHttpError({
       providerId: this.deps.providerId,
       status: block.status,

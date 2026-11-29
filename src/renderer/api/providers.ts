@@ -4,7 +4,11 @@ import { unwrap } from './client';
 import { useApiEvent } from './events';
 import { queryKeys } from './queryKeys';
 
-import type { ProviderExperimentState, ProviderNoticeStatus } from '../../shared/contracts';
+import type {
+  ProviderExperimentState,
+  ProviderNoticeStatus,
+  ProviderVerificationResult,
+} from '../../shared/contracts';
 import type {
   AccessStatus,
   BooleanCapability,
@@ -12,6 +16,7 @@ import type {
   ProviderId,
   ProviderManifest,
   ProviderNotice,
+  StayQuery,
 } from '../../shared/types/provider.types';
 
 export type {
@@ -20,6 +25,7 @@ export type {
   ProviderManifest,
   ProviderNotice,
   ProviderNoticeStatus,
+  ProviderVerificationResult,
 };
 
 /** The on/off capabilities a flow can filter providers by (`account`/`catalogMode` are not). */
@@ -161,6 +167,22 @@ export function useWithdrawNotice() {
       queryClient.setQueryData(queryKeys.providers.notice(providerId), status);
       forgetProviderAvailability(queryClient, providerId);
       void queryClient.invalidateQueries({ queryKey: queryKeys.watches.all });
+    },
+  });
+}
+
+/**
+ * Opens the provider's security check in a window (`providers.verify`, §12.41), and answers
+ * once the person has passed it or closed the window. Once passed, the provider's checks and
+ * counts are asked again (each query on screen refetches), as after accepting its notice.
+ */
+export function useVerifyProvider() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ providerId, stay }: { providerId: ProviderId; stay?: StayQuery }) =>
+      unwrap((api) => api.providers.verify(providerId, stay)),
+    onSuccess: (result, { providerId }) => {
+      if (result.verified) askProviderAvailabilityAgain(queryClient, providerId);
     },
   });
 }

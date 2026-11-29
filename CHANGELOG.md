@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Security checks**: when a booking site asks you to prove you're a person before WA Stay can check it (Stay Rottnest's site does), a place's page and Explore say so and offer **Open security check**. It opens the booking site's own page for your dates in a window, where you do the check as on any website; once you have, the window closes and WA Stay checks again. WA Stay never does the check for you, and only opens it when you ask.
+
+### Changed
+
+- **Stay Rottnest no longer has watches.** Its site turned WA Stay 2.2.0's first check away with its security check, so WA Stay now checks Stay Rottnest only when you ask, on Explore and a place's page, and never in the background. A Stay Rottnest watch made with 2.2.0 is paused, and says why. Its notice asks you again, as it now says this.
+- A reminded Open Day plan links to the place's page with the same stay ("Check for cancellations") where its booking site has no watches.
+
+### Fixed
+
+- A Stay Rottnest check that its site turned away said only "Couldn't check availability"; it now says the site wants its security check, and offers it.
+
 ## [2.2.0] - 2026-11-29
 
 ### Added

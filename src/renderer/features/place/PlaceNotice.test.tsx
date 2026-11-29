@@ -40,7 +40,7 @@ function setup({ accepted = false, refuse = false } = {}) {
     providerId: 'rottnest',
     required: true,
     accepted: isAccepted,
-    version: 1,
+    version: NOTICE.version,
   });
   const notice = jest.fn(async () => ok(status()));
   const acceptNotice = jest.fn(async () => {
@@ -96,7 +96,7 @@ describe('Place page: a provider with a notice', () => {
 
     const section = await screen.findByRole('region', { name: 'Availability' });
     expect(section).toBeVisible();
-    expect(acceptNotice).toHaveBeenCalledWith('rottnest', 1);
+    expect(acceptNotice).toHaveBeenCalledWith('rottnest', NOTICE.version);
     expect(checkLocation).toHaveBeenCalledTimes(1);
     expect(checkLocation).toHaveBeenCalledWith('rottnest:geordie-bay', expect.anything());
   });

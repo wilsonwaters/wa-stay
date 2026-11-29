@@ -31,6 +31,7 @@ import {
   useCatalogUpdates,
   useProviders,
   useProvidersWith,
+  useVerifyProvider,
   type ProviderManifest,
 } from '../../api';
 import type { PlaceLinkQuery, PlaceLinkState } from '../../app/routes';
@@ -681,9 +682,35 @@ export default function ExplorePage() {
   // One notice per provider that failed or is slow, never one per card.
   /** The provider whose notice is open (§12.37): it was not asked for availability. */
   const [noticeFor, setNoticeFor] = useState<ProviderManifest | null>(null);
+  /** Its site's security check, passed by the person in a window (§12.41): then it is asked again. */
+  const verify = useVerifyProvider();
+  const verifyingId = verify.isPending ? verify.variables?.providerId : undefined;
+  const verifyFailedId = verify.isError ? verify.variables?.providerId : undefined;
   const availabilityNotices = stay
     ? bulkProviders.map((manifest) => {
         const { id, shortName } = manifest;
+        // Not checked: its site asks for a security check first. Passing it asks again by itself.
+        if (statuses[id] === 'error' && bulk.errors[id]?.code === 'VERIFICATION_REQUIRED') {
+          return (
+            <Notice
+              key={id}
+              tone="info"
+              actions={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={verifyingId === id}
+                  onClick={() => verify.mutate({ providerId: id, stay })}
+                >
+                  {verifyingId === id ? 'Security check open' : 'Open security check'}
+                </Button>
+              }
+            >
+              {shortName} asks you to pass its security check before WA Stay can check dates.
+              {verifyFailedId === id && ` Couldn't open ${shortName}'s security check. Try again.`}
+            </Notice>
+          );
+        }
         // Not asked: its notice comes first. Accepting asks again by itself.
         if (statuses[id] === 'error' && bulk.errors[id]?.code === 'NOTICE_REQUIRED') {
           return (

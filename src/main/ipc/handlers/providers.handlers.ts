@@ -10,6 +10,8 @@
  * - `notice` / `acceptNotice` / `withdrawNotice`: what the person accepts before WA Stay sends
  *   the provider anything (`ProviderNotices`); `NOT_FOUND` for accepting a notice it does not
  *   have, `VALIDATION` for a version that is no longer current.
+ * - `verify`: the provider's security check, which the person passes in a window
+ *   (`ProviderVerifications`); `CAPABILITY` for a provider whose site asks for none.
  */
 
 import { contract } from '@shared/contracts';
@@ -41,6 +43,7 @@ export function registerProvidersHandlers(handle: Handle, c: AppContainer): void
   handle(api.notice, ({ providerId }) => c.notices.status(providerId));
   handle(api.acceptNotice, ({ providerId, version }) => c.notices.accept(providerId, version));
   handle(api.withdrawNotice, ({ providerId }) => c.notices.withdraw(providerId));
+  handle(api.verify, ({ providerId, stay }) => c.verifications.verify(providerId, stay));
 
   // A gate drops its listeners when it is disposed (registry.disposeAll on quit).
   for (const provider of registry.withCapability('accessGate')) {

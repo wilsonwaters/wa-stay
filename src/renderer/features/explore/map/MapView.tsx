@@ -86,6 +86,7 @@ function prefersReducedMotion(): boolean {
 const NOT_CHECKED = new Set([
   'check-dates',
   'notice',
+  'verify',
   'not-supported',
   'unknown',
   'error',

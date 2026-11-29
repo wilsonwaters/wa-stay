@@ -178,12 +178,14 @@ export function formatOpensAt(iso: string, timeZone: string): string | null {
   )} ${period} ${part('timeZoneName')}`.trim();
 }
 
-export type CheckFailure = 'access-gate' | 'rate-limit' | 'notice' | 'other';
+export type CheckFailure = 'access-gate' | 'rate-limit' | 'notice' | 'verification' | 'other';
 
 /**
  * What a failed check means. The access gate only counts for a provider that has one
  * (`capabilities.accessGate`, §12.2); `RATE_LIMITED` is the provider's HTTP 429;
- * `NOTICE_REQUIRED` is a notice the person has not accepted (§12.37), so nothing was asked.
+ * `NOTICE_REQUIRED` is a notice the person has not accepted (§12.37), so nothing was asked;
+ * `VERIFICATION_REQUIRED` is the provider's security check, which the person passes in a window
+ * (§12.41).
  */
 export function checkFailure(
   error: { code?: string } | null | undefined,
@@ -192,7 +194,13 @@ export function checkFailure(
   if (error?.code === 'ACCESS_GATE' && manifest?.capabilities.accessGate) return 'access-gate';
   if (error?.code === 'RATE_LIMITED') return 'rate-limit';
   if (error?.code === 'NOTICE_REQUIRED') return 'notice';
+  if (error?.code === 'VERIFICATION_REQUIRED') return 'verification';
   return 'other';
+}
+
+/** What a check held back by the provider's security check says, and Explore's notice too. */
+export function verificationNeededMessage(shortName: string): string {
+  return `${shortName} asks you to pass its security check before WA Stay can check dates.`;
 }
 
 /** What a check held back by the provider's notice says, and Explore's notice too. */

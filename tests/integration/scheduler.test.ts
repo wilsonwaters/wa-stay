@@ -548,4 +548,31 @@ describe('JobScheduler (fake timers, FakeProvider, real database)', () => {
     expect(h.scheduler.snipeRunner.isScheduled(orphanSnipe.id)).toBe(false);
     expect(h.watchRepo.findById(watch.id)?.lastResult).toBe(WatchResult.NOT_FOUND);
   });
+
+  it("pauses an active watch whose provider can't run watches, saying why, and won't turn it back on", async () => {
+    jest.useFakeTimers({ now: NOW });
+    const watching = createFakeProvider({ availability: { '1': { u1: 'booked' } } });
+    const unwatchable = createFakeProvider({
+      id: 'checked',
+      shortName: 'Checked Stays',
+      capabilities: { watches: false },
+    });
+    h = createCoreHarness({ providers: [watching, unwatchable] });
+    const kept = await h.watches.create(h.userId, h.watchInput());
+    const paused = await h.watches.create(h.userId, h.watchInput());
+    h.db.prepare("UPDATE watches SET provider_id = 'checked' WHERE id = ?").run(paused.id);
+
+    h.scheduler.start();
+    await jest.advanceTimersByTimeAsync(2 * MINUTE);
+
+    expect(h.watchRepo.findById(paused.id)).toMatchObject({
+      isActive: false,
+      lastError:
+        "WA Stay can't watch Checked Stays, so this watch is paused. Check dates on the place's page instead.",
+      lastCheckedAt: undefined,
+    });
+    expect(h.watchRepo.findById(kept.id)?.lastResult).toBe(WatchResult.NOT_FOUND);
+    await expect(h.watches.activate(paused.id)).rejects.toMatchObject({ code: 'CAPABILITY' });
+    expect(h.watchRepo.findById(paused.id)?.isActive).toBe(false);
+  });
 });

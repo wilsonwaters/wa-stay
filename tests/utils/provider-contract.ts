@@ -16,8 +16,9 @@
  * (`freeCountViolations`). A split stay a unit reports is one (`splitStayViolations`): not
  * free, every night free or `split`, a known way to book, parts that cover the stay, and a
  * contact page on the provider's own site when it is booked through the place; and a bulk
- * entry flags one only where nothing is free (`bulkSplitViolations`). Modules the
- * provider does not have are skipped. For a
+ * entry flags one only where nothing is free (`bulkSplitViolations`). A security check the
+ * provider's site asks for (`verification`) opens on an https page of its own origins, and the
+ * provider has no watches. Modules the provider does not have are skipped. For a
  * browser-driven provider, `openPages` lets it check that no call leaves a page open.
  *
  * A `search`-mode catalogue is also checked over `searchBbox` (`searchAreaViolations`): its
@@ -38,6 +39,7 @@ import { isProviderBookingLink } from '@main/core/booking-link';
 import { isFreeNight, minimumNights } from '@main/core/watches/matching';
 import { TEXT_SEARCH_MIN_CHARS } from '@main/core/catalog/location-catalog.service';
 import { providerViolations, ProviderRegistry } from '@main/providers/registry';
+import { matchesOrigin } from '@main/providers/sdk/url-patterns';
 import type { BoundingBox, LocationSummary } from '@shared/types/catalog.types';
 import {
   ProviderManifestSchema,
@@ -587,6 +589,16 @@ export function describeProviderContract(
       ];
       for (const url of urls) {
         if (url !== null) expect(url).toMatch(/^https:\/\/[^/\s]+/);
+      }
+    });
+
+    it('opens its security check, if its site asks for one, on an https page of its own origins', () => {
+      const verification = provider.verification;
+      if (!verification) return;
+      expect(provider.manifest.capabilities.watches).toBe(false);
+      for (const url of [verification.url(), verification.url(stay)]) {
+        expect(url).toMatch(/^https:\/\/[^/\s]+/);
+        expect([url, matchesOrigin(url, verification.origins)]).toEqual([url, true]);
       }
     });
 

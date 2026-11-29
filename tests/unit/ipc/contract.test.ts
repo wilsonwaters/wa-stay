@@ -222,6 +222,7 @@ describe('IPC contract', () => {
         'notice',
         'acceptNotice',
         'withdrawNotice',
+        'verify',
       ].sort()
     );
     expect(contract.providers.experiments.channel).toBe('providers:experiments');
@@ -241,6 +242,18 @@ describe('IPC contract', () => {
     }
     expect(contract.providers.experiments.request.safeParse({ providerId: 'rac' }).success).toBe(
       true
+    );
+  });
+
+  it('providers.verify takes a provider and, optionally, the stay being checked', () => {
+    expect(contract.providers.verify.channel).toBe('providers:verify');
+    const request = contract.providers.verify.request;
+    const stay = { arrival: '2027-03-01', departure: '2027-03-03', adults: 2 };
+    expect(request.safeParse({ providerId: 'rottnest' }).success).toBe(true);
+    expect(request.safeParse({ providerId: 'rottnest', stay }).success).toBe(true);
+    expect(request.safeParse({ providerId: 'Rottnest' }).success).toBe(false);
+    expect(request.safeParse({ providerId: 'rottnest', stay: { arrival: 'soon' } }).success).toBe(
+      false
     );
   });
 

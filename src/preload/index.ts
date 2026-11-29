@@ -125,6 +125,7 @@ const api: WindowApi = {
     notice: (providerId) => ({ providerId }),
     acceptNotice: (providerId, version) => ({ providerId, version }),
     withdrawNotice: (providerId) => ({ providerId }),
+    verify: (providerId, stay) => (stay ? { providerId, stay } : { providerId }),
   }),
 
   catalog: bind('catalog', {

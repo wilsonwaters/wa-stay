@@ -1691,6 +1691,40 @@ interface StayRelease {
   entry has `bookableUnits: 0` and `refused` (the reason) or `opensAt`, and Explore reads it as
   "Not bookable for these dates" or "Opens Wed 4 Nov".
 
+### Security check
+
+When your provider's site screens requests with a security check that a person passes in a
+browser (Cloudflare's "Just a moment…" challenge, as Stay Rottnest's does), the app never
+answers it. Throw `VerificationRequiredError` from a check that met one, and give the module
+that lets the person pass it:
+
+```ts
+interface VerificationModule {
+  origins: readonly string[]; // https origins (or https://*.<domain>) the window may show
+  url(stay?: StayQuery): string; // your own page for what the person was checking: https, on origins
+  verified(): Promise<void>; // the person passed it: end what the challenge held back
+}
+```
+
+- **The person passes it.** A check they started that your module turned away with
+  `VerificationRequiredError` offers **Open security check**: the app opens `url(stay)` in a
+  window on your provider's partition, whose cookies your `ctx.http` sends, and the person
+  passes the check there as on any website. Once a page on `origins` loads with a 2xx status,
+  the app waits two seconds, calls `verified()`, closes the window and asks the check again.
+  Closing the window first asks nothing. No script of the app runs in the page.
+- **The error.** `new VerificationRequiredError({ providerId, url, message })` is an HTTP 403,
+  so it is a block like any other: whatever asked stops and nothing retries. Throw it for the
+  challenge itself and for any request held back by its cool-down (send nothing then), with a
+  message in the person's words. It reaches the app as `VERIFICATION_REQUIRED`, and Explore's
+  bulk search lists your provider as `verification`.
+- **`verified()`** ends the cool-down a challenge started, and nothing else (a 403's or a
+  waiting room's stays). Keep its count, so a check challenged again after the person passed it
+  counts as a block in a row.
+- **No watches.** What the person passed is for the check they started, never for checks in the
+  background: a provider with `verification` has `capabilities.watches: false`
+  (`CONSISTENCY_RULES`). The contract suite checks `url()` and `url(stay)` are https pages on
+  `origins`.
+
 ### Links and dispose
 
 `links.location(externalId)` and `links.booking(externalId, stay?, unitId?)` are required

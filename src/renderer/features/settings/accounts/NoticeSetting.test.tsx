@@ -15,7 +15,12 @@ import {
 import { PARKSTAY, politeAnnouncement } from '@tests/fixtures/renderer/settings';
 
 const NOTICE = ROTTNEST_MANIFEST.notice!;
-const NOT_ACCEPTED = { providerId: 'rottnest', required: true, accepted: false, version: 1 };
+const NOT_ACCEPTED = {
+  providerId: 'rottnest',
+  required: true,
+  accepted: false,
+  version: NOTICE.version,
+};
 const ACCEPTED = { ...NOT_ACCEPTED, accepted: true, acceptedAt: '2026-10-18T02:00:00.000Z' };
 
 function setup(initial = NOT_ACCEPTED) {
@@ -69,7 +74,7 @@ describe('Settings → Accounts: provider notices', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
 
     expect(await within(group()).findByText('Notice accepted on 18 Oct 2026')).toBeVisible();
-    expect(acceptNotice).toHaveBeenCalledWith('rottnest', 1);
+    expect(acceptNotice).toHaveBeenCalledWith('rottnest', NOTICE.version);
     await waitFor(() =>
       expect(politeAnnouncement()).toBe('Notice accepted. WA Stay can check Stay Rottnest now.')
     );

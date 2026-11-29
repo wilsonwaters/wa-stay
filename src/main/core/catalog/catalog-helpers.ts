@@ -104,6 +104,8 @@ export function catalogErrorCode(error: unknown): CatalogErrorCode {
       return 'http';
     case 'parse':
       return 'parse';
+    case 'verification-required':
+      return 'verification';
     default:
       return 'unknown';
   }

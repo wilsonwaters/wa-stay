@@ -24,11 +24,11 @@ const PLACE = makeLocationDetail({
 /** Tue 3 Nov 2099, 6 pm Perth: the plan's first reminder. */
 const FIRST = new Date('2099-11-03T10:00:00.000Z');
 
-function open(plan: ReturnType<typeof makePlan>) {
+function open(plan: ReturnType<typeof makePlan>, manifest = ROTTNEST_MANIFEST) {
   return renderWithApp({
     route: `/site-sniper/${plan.id}`,
     api: {
-      providers: { list: jest.fn().mockResolvedValue(ok([ROTTNEST_MANIFEST])) },
+      providers: { list: jest.fn().mockResolvedValue(ok([manifest])) },
       snipes: { get: jest.fn().mockResolvedValue(ok(plan)) },
       catalog: { get: catalogGet(PLACE) },
     },
@@ -81,7 +81,7 @@ describe('SnipeDetailPage: an Open Day plan', () => {
     expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
   });
 
-  it('once reminded: "Reminders sent", a watch for cancellations prefilled, and no Arm again', async () => {
+  it('once reminded: "Reminders sent", the place\'s check for cancellations, and no Arm again', async () => {
     open(
       makePlan({
         status: SnipeStatus.REMINDED,
@@ -98,13 +98,32 @@ describe('SnipeDetailPage: an Open Day plan', () => {
       .getAllByRole('status')
       .find((el) => el.textContent?.startsWith('Reminders sent'));
     expect(notice).toHaveTextContent("The Open Day has come. Didn't get it?");
-    expect(within(notice!).getByRole('link', { name: 'Watch for cancellations' })).toHaveAttribute(
+    // Stay Rottnest has no watches (§12.41): its dates are checked on the place's page
+    expect(within(notice!).queryByRole('link', { name: 'Watch for cancellations' })).toBeNull();
+    expect(within(notice!).getByRole('link', { name: 'Check for cancellations' })).toHaveAttribute(
       'href',
-      '#/watches/new?provider=rottnest&location=geordie-bay&arrival=2099-07-06&departure=2099-07-08&adults=2'
+      '#/places/rottnest/geordie-bay?arrival=2099-07-06&departure=2099-07-08&adults=2'
     );
     expect(rows().every((row) => row?.endsWith('Done'))).toBe(true);
     expect(screen.queryByRole('button', { name: /^Arm/ })).toBeNull();
     expect(screen.queryByText(/^Next reminder/)).toBeNull();
+  });
+
+  it('once reminded, where its provider has watches: a watch for cancellations, prefilled', async () => {
+    const watching = {
+      ...ROTTNEST_MANIFEST,
+      capabilities: { ...ROTTNEST_MANIFEST.capabilities, watches: true },
+    };
+    open(
+      makePlan({ status: SnipeStatus.REMINDED, isActive: false, remindersSent: [FIRST] }),
+      watching
+    );
+    await heading();
+    expect(screen.getByRole('link', { name: 'Watch for cancellations' })).toHaveAttribute(
+      'href',
+      '#/watches/new?provider=rottnest&location=geordie-bay&arrival=2099-07-06&departure=2099-07-08&adults=2'
+    );
+    expect(screen.queryByRole('link', { name: 'Check for cancellations' })).toBeNull();
   });
 
   it('an expired plan says why and is not offered Arm again', async () => {

@@ -19,7 +19,8 @@ export type ProviderErrorCode =
   | 'parse'
   | 'auth-required'
   | 'access-gate'
-  | 'browser-unavailable';
+  | 'browser-unavailable'
+  | 'verification-required';
 
 export interface ProviderErrorOptions {
   providerId: ProviderId;
@@ -128,6 +129,8 @@ export class ProviderHttpError extends ProviderError {
     message?: string;
     /** Defaults from `reason` (and the status): only `network` and 408/429/5xx retry. */
     retryable?: boolean;
+    /** Defaults to `http`; a subclass names its own kind (`verification-required`). */
+    code?: ProviderErrorCode;
     cause?: unknown;
   }) {
     const { providerId, status, url, netError, cause } = options;
@@ -141,7 +144,7 @@ export class ProviderHttpError extends ProviderError {
           : `${providerId}: HTTP ${status} from ${withoutQuery(url)}`;
     super({
       providerId,
-      code: 'http',
+      code: options.code ?? 'http',
       message: options.message ?? defaultMessage,
       retryable:
         options.retryable ??
@@ -163,6 +166,29 @@ export class ProviderHttpError extends ProviderError {
  */
 export function isProviderBlock(error: unknown): error is ProviderHttpError {
   return error instanceof ProviderHttpError && (error.status === 403 || error.status === 429);
+}
+
+/**
+ * The provider's site answered with a security check that a person passes in a browser (a
+ * Cloudflare challenge), or one is still keeping it from being asked: the check did not run.
+ * WA Stay never answers the check itself. The person may pass it in a window
+ * (`AccommodationProvider.verification`), and then the check may be asked again. An HTTP 403,
+ * so it is a block like any other (`isProviderBlock`): whatever asked stops, and nothing tries
+ * again by itself.
+ */
+export class VerificationRequiredError extends ProviderHttpError {
+  constructor(options: { providerId: ProviderId; url: string; message: string }) {
+    super({
+      providerId: options.providerId,
+      status: 403,
+      url: options.url,
+      reason: 'status',
+      retryable: false,
+      code: 'verification-required',
+      message: options.message,
+    });
+    this.name = 'VerificationRequiredError';
+  }
 }
 
 export class ProviderTimeoutError extends ProviderError {
@@ -303,6 +329,9 @@ export function toApiError(error: unknown): ApiError {
     return { code: 'UNKNOWN_PROVIDER', message: error.message };
   }
   if (error instanceof AccessGateError) return { code: 'ACCESS_GATE', message: error.message };
+  if (error instanceof VerificationRequiredError) {
+    return { code: 'VERIFICATION_REQUIRED', message: error.message };
+  }
   if (error instanceof ProviderHttpError && error.status === 429) {
     return { code: 'RATE_LIMITED', message: error.message };
   }

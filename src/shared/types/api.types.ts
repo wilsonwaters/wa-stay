@@ -45,6 +45,12 @@ export type ApiErrorCode =
    * sends the provider nothing until the person reads and accepts it (`providers.acceptNotice`).
    */
   | 'NOTICE_REQUIRED'
+  /**
+   * The provider's site asks for a security check that a person passes in a browser (a
+   * Cloudflare challenge), so the check could not run. The person can pass it in a window
+   * (`providers.verify`), and then the check can be asked again.
+   */
+  | 'VERIFICATION_REQUIRED'
   | 'NOT_IMPLEMENTED';
 
 // Generic API Response wrapper

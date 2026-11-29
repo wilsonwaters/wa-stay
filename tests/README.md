@@ -237,7 +237,7 @@ npm run test:electron -- http-transport
 
 ## Electron smoke tests (E2E)
 
-`tests/e2e/` holds the Electron smoke suite: 33 journeys in 20 specs through the **built** app
+`tests/e2e/` holds the Electron smoke suite: 34 journeys in 21 specs through the **built** app
 (main, preload and renderer together), driven by Playwright's `_electron` launcher. It
 catches what Jest cannot: startup crashes, preload or sandbox breakage, CSP violations,
 broken routing and focus, and a quit that hangs.
@@ -310,8 +310,8 @@ The `launchWaStay()` fixture starts the app with:
   (`rac-catalogue.spec.ts`, `rac-watch.spec.ts`, `rac-explore.spec.ts`,
   `rac-member-number.spec.ts`, `rac-auto-cart.spec.ts` and `split-stays.spec.ts`'s RAC journey
   pass `['parkstay', 'rac']`: RAC's eight parks beside ParkStay's 11 campgrounds;
-  `rottnest-notice.spec.ts` and `rottnest-plan.spec.ts` pass `['rottnest']`: Stay Rottnest's
-  nine precincts alone). An id that is not a built-in provider stops the app at start-up, with the reason
+  `rottnest-notice.spec.ts`, `rottnest-plan.spec.ts` and `rottnest-security-check.spec.ts`
+  pass `['rottnest']`: Stay Rottnest's nine precincts alone). An id that is not a built-in provider stops the app at start-up, with the reason
   in the main process's output.
 - **A production renderer**: `NODE_ENV=production`, no `ELECTRON_RENDERER_URL`, no Mapbox
   token, `TZ=Australia/Perth`, `LANG=en_AU.UTF-8`.

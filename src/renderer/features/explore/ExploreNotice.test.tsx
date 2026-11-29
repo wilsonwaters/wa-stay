@@ -52,7 +52,12 @@ function setup() {
     }
     return ok({ entries: [{ key: YARDIE.key, availableUnits: 9, bookableUnits: 10 }], errors: [] });
   });
-  const status = () => ({ providerId: 'rottnest', required: true, accepted, version: 1 });
+  const status = () => ({
+    providerId: 'rottnest',
+    required: true,
+    accepted,
+    version: NOTICE.version,
+  });
   const notice = jest.fn(async () => ok(status()));
   const acceptNotice = jest.fn(async () => {
     accepted = true;
@@ -105,7 +110,7 @@ describe('Explore: a provider whose notice is not accepted', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
 
     expect(await within(card('Geordie Bay')).findByText('3 cabins free')).toBeInTheDocument();
-    expect(acceptNotice).toHaveBeenCalledWith('rottnest', 1);
+    expect(acceptNotice).toHaveBeenCalledWith('rottnest', NOTICE.version);
     expect(availability).toHaveBeenCalledTimes(1);
     expect(availability).toHaveBeenCalledWith(expect.anything(), { providerIds: ['rottnest'] });
     expect(screen.queryByRole('dialog')).toBeNull();

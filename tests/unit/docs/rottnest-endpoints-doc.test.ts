@@ -3,7 +3,8 @@
  *
  * docs/providers/rottnest/endpoints.md stays true to the Stay Rottnest module
  * (`src/main/providers/rottnest/`):
- * - every row of its endpoint tables has a status from the page's own legend;
+ * - every row of its endpoint tables has a status from the page's own legend (a page the
+ *   security check's window opens is "Opened in WA Stay's window");
  * - the one path the client requests is its first table's, "Requests WA Stay sends", and nothing
  *   but the client sends a request;
  * - every page `links.ts` gives is in "Pages WA Stay links to";
@@ -21,6 +22,7 @@ const MODULE_DIR = 'src/main/providers/rottnest';
 const FIRST_TABLE = 'Requests WA Stay sends';
 const LINKS_TABLE = 'Pages WA Stay links to';
 const NEVER_USED = 'Known, never used';
+const WINDOW = "Opened in WA Stay's window";
 const NOT_ENDPOINTS = new Set(['Status legend']);
 /** What names each never-used path in code. */
 const NEVER_USED_NAMES = [
@@ -60,12 +62,23 @@ describe(DOC, () => {
   const documented = (table: string) =>
     rows.filter((r) => r.section === table).flatMap((r) => pathsIn(r.cells[1]).map(withoutQuery));
 
-  it('has a legend with its three kinds of status', () => {
+  it('has a legend with its four kinds of status', () => {
     expect([...legend]).toEqual([
       'From a browser capture, 2026-10-18',
       'Linked, not requested',
+      WINDOW,
       NEVER_USED,
     ]);
+  });
+
+  it("lists the pages the security check's window opens, as the module gives them", () => {
+    const opened = rows
+      .filter((r) => r.cells[2] === WINDOW)
+      .flatMap((r) => pathsIn(r.cells[1]).map(withoutQuery));
+    expect(opened).toEqual(['/rates-room1', '/search-rates']);
+    const index = sources.get('index.ts') ?? '';
+    expect(index).toMatch(/verification: \{/);
+    expect(index).toContain('/search-rates');
   });
 
   it('gives every row of its endpoint tables a status from the legend', () => {

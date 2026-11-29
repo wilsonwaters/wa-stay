@@ -18,6 +18,7 @@ import {
   throwIfAborted,
   toApiError,
   UnknownProviderError,
+  VerificationRequiredError,
 } from '@main/providers/sdk';
 
 describe('toApiError', () => {
@@ -55,6 +56,15 @@ describe('toApiError', () => {
       new ProviderError({ providerId: 'fake', message: 'odd' }),
     ],
     ['AccessGateError', 'ACCESS_GATE', new AccessGateError('fake', 'waiting')],
+    [
+      'VerificationRequiredError',
+      'VERIFICATION_REQUIRED',
+      new VerificationRequiredError({
+        providerId: 'fake',
+        url: 'https://fake.example/search',
+        message: 'Fake asks for its security check.',
+      }),
+    ],
     ['ProviderAuthRequiredError', 'AUTH_REQUIRED', new ProviderAuthRequiredError('fake')],
     ['ProviderRegistrationError', 'INTERNAL', new ProviderRegistrationError('fake', 'bad')],
     ['a plain Error', 'INTERNAL', new Error('boom')],
@@ -64,6 +74,25 @@ describe('toApiError', () => {
 
   it('maps a non-Error to INTERNAL with a generic message', () => {
     expect(toApiError('boom')).toEqual({ code: 'INTERNAL', message: 'Unexpected error' });
+  });
+});
+
+describe('VerificationRequiredError', () => {
+  it('is a non-retryable HTTP 403 block of its own kind', () => {
+    const error = new VerificationRequiredError({
+      providerId: 'fake',
+      url: 'https://fake.example/search',
+      message: 'Fake asks for its security check.',
+    });
+    expect(error).toBeInstanceOf(ProviderHttpError);
+    expect(error).toMatchObject({
+      name: 'VerificationRequiredError',
+      code: 'verification-required',
+      status: 403,
+      reason: 'status',
+      retryable: false,
+    });
+    expect(isProviderBlock(error)).toBe(true);
   });
 });
 
