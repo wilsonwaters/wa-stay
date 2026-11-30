@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-11-30
+
 ### Added
 
 - **Security checks**: when a booking site asks you to prove you're a person before WA Stay can check it (Stay Rottnest's site does), a place's page and Explore say so and offer **Open security check**. It opens the booking site's own page for your dates in a window, where you do the check as on any website; once you have, the window closes and WA Stay checks again. WA Stay never does the check for you, and only opens it when you ask.
