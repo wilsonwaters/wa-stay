@@ -6,7 +6,11 @@
 
 import type { AccountStatus, ProviderId } from '@shared/types/provider.types';
 
-export type ProviderWindowKind = 'sign-in' | 'payment';
+/**
+ * What a provider window is for: signing in, paying for a hold, or passing a security check
+ * the provider's site asks for (`VerificationModule`).
+ */
+export type ProviderWindowKind = 'sign-in' | 'payment' | 'verification';
 
 export interface ProviderWindowRequest {
   providerId: ProviderId;

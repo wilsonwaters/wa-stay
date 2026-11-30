@@ -43,6 +43,7 @@ export {
   useProviders,
   useProvidersWith,
   useSetExperiment,
+  useVerifyProvider,
   useWithdrawNotice,
   type ProviderCapabilities,
   type ProviderCapability,
@@ -50,6 +51,7 @@ export {
   type ProviderManifest,
   type ProviderNotice,
   type ProviderNoticeStatus,
+  type ProviderVerificationResult,
 } from './providers';
 export {
   NOTIFICATION_LIST_LIMIT,

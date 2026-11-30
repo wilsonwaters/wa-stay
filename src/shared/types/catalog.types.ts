@@ -188,9 +188,11 @@ export interface CatalogSearchResult {
 
 /**
  * Why a provider's part of a cross-provider availability call has no answer. `notice`: its notice is not accepted, so it
- * was not asked (`NOTICE_REQUIRED`).
+ * was not asked (`NOTICE_REQUIRED`). `verification`: its site asks for a security check the person passes in a window
+ * (`VERIFICATION_REQUIRED`).
  */
-export type CatalogErrorCode = 'access-gate' | 'timeout' | 'http' | 'parse' | 'notice' | 'unknown';
+export type CatalogErrorCode =
+  'access-gate' | 'timeout' | 'http' | 'parse' | 'notice' | 'verification' | 'unknown';
 
 export interface CatalogAvailabilityResult {
   entries: BulkAvailabilityEntry[];

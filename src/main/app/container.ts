@@ -53,6 +53,7 @@ import { TrustedWebContents } from '../ipc/trusted-web-contents';
 import { BUILT_IN_PROVIDERS, registerBuiltInProviders } from '../providers';
 import { ProviderExperiments } from '../providers/experiments';
 import { ProviderNotices } from '../providers/notices';
+import { ProviderVerifications } from '../providers/verification';
 import { ProviderRegistry } from '../providers/registry';
 import {
   createProviderContext,
@@ -111,10 +112,12 @@ export interface AppContainer {
   readonly experiments: ProviderExperiments;
   /** The providers' notices: what the person accepts before WA Stay sends a provider anything. */
   readonly notices: ProviderNotices;
+  /** Security checks a provider's site asks for, which the person passes in a window (§12.41). */
+  readonly verifications: ProviderVerifications;
   /** Every provider's locations: sync, search, detail and availability (`catalog.*`). */
   readonly catalogService: LocationCatalogService;
   readonly notifierDispatcher: NotificationDispatcher;
-  /** Provider sign-in and payment windows, and their session partitions. */
+  /** Provider sign-in, payment and security-check windows, and their session partitions. */
   readonly providerWindows: ProviderWindows;
   /** A location's documents (ParkStay's campground map), in windows of their own. */
   readonly documentWindows: DocumentWindows;
@@ -317,6 +320,13 @@ export function createContainer({
 
   // Sign-in and payment windows share each provider's session partition with its HTTP client.
   const providerWindows = new ProviderWindows({ devTools: fromSource });
+  // A security check the provider's site asks for, passed by the person in a window (§12.41)
+  const verifications = new ProviderVerifications({
+    providers,
+    windows: providerWindows,
+    assertNotice,
+    logger: logger.child({ module: 'verification' }),
+  });
   // A location's documents, each on an in-memory partition of its provider's documents; in
   // fixture mode (from source only) those partitions answer from the fixtures
   const documentWindows = new DocumentWindows({
@@ -468,6 +478,7 @@ export function createContainer({
     providers,
     experiments,
     notices,
+    verifications,
     catalogService,
     notifierDispatcher,
     providerWindows,

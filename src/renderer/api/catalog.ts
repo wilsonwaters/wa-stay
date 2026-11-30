@@ -467,6 +467,7 @@ const BULK_ERROR_CODES: Record<CatalogErrorCode, string> = {
   http: 'PROVIDER_ERROR',
   parse: 'PROVIDER_ERROR',
   notice: 'NOTICE_REQUIRED',
+  verification: 'VERIFICATION_REQUIRED',
   unknown: 'PROVIDER_ERROR',
 };
 

@@ -22,6 +22,7 @@ import type { UnitNoun } from '../../components/nightGridModel';
 import {
   noticeNeededMessage,
   rateLimitedMessage,
+  verificationNeededMessage,
   type CheckFailure,
   type PlaceLinks,
 } from './placeModel';
@@ -57,6 +58,15 @@ export interface StayCardProps {
   onRetry: () => void;
   /** Opens the provider's notice, for a check it held back (`failure` is `notice`). */
   onReadNotice?: () => void;
+  /**
+   * Opens the provider's security check in a window, for a check it held back (`failure` is
+   * `verification`); the check is asked again once the person passed it.
+   */
+  onVerify?: () => void;
+  /** The security check's window is open. */
+  verifying?: boolean;
+  /** The security check's window could not be opened. */
+  verifyFailed?: boolean;
   /** What the provider's booking rules say about the dates, when it has rules. */
   rules?: ReactNode;
   links: PlaceLinks;
@@ -77,12 +87,35 @@ function FailureNotice({
   shortName,
   onRetry,
   onReadNotice,
+  onVerify,
+  verifying,
+  verifyFailed,
 }: {
   failure: CheckFailure;
   shortName: string;
   onRetry: () => void;
   onReadNotice?: () => void;
+  onVerify?: () => void;
+  verifying?: boolean;
+  verifyFailed?: boolean;
 }) {
+  if (failure === 'verification') {
+    return (
+      <Notice
+        tone="info"
+        actions={
+          onVerify && (
+            <Button variant="secondary" size="sm" onClick={onVerify} disabled={verifying}>
+              {verifying ? 'Security check open' : 'Open security check'}
+            </Button>
+          )
+        }
+      >
+        {verificationNeededMessage(shortName)}
+        {verifyFailed && ` Couldn't open ${shortName}'s security check. Try again.`}
+      </Notice>
+    );
+  }
   if (failure === 'notice') {
     return (
       <Notice
@@ -146,6 +179,9 @@ export function StayCard({
   failure,
   onRetry,
   onReadNotice,
+  onVerify,
+  verifying,
+  verifyFailed,
   rules,
   links,
   watchHref,
@@ -224,6 +260,9 @@ export function StayCard({
           shortName={shortName}
           onRetry={onRetry}
           onReadNotice={onReadNotice}
+          onVerify={onVerify}
+          verifying={verifying}
+          verifyFailed={verifyFailed}
         />
       )}
 

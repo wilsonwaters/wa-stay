@@ -425,6 +425,29 @@ export interface StayRulesModule {
   check(input: StayRulesInput): StayRulesVerdict;
 }
 
+/**
+ * A provider whose site asks for a security check that a person passes in a browser (a
+ * Cloudflare challenge): a check it can't run throws `VerificationRequiredError`, and the core
+ * then offers the person a window, on the provider's own partition, in which to pass it
+ * (`providers.verify`). WA Stay never answers the check: the person does, and only for a
+ * check they started, so a provider with this module has no watches (`CONSISTENCY_RULES`).
+ */
+export interface VerificationModule {
+  /** Origin patterns (`url-patterns.ts`) the window may show at the top level. */
+  readonly origins: readonly string[];
+  /**
+   * The page the window opens: the provider's own page for what the person was checking (its
+   * search for `stay`, when given), https and on `origins`. A page that needs no sign-in, and
+   * never adds to a cart, holds or books when it is opened.
+   */
+  url(stay?: StayQuery): string;
+  /**
+   * The person passed the check in the window: whatever it held back may be asked again (end
+   * the cool-down a challenge started). Not called when the window closed before that.
+   */
+  verified(): Promise<void>;
+}
+
 export interface ProviderLinks {
   /** The location's page on the provider's site. */
   location(externalId: string): string | null;
@@ -458,6 +481,8 @@ export interface AccommodationProvider {
   auth?: ProviderAuth;
   /** Its published booking rules, worked out without asking it (`StayRulesModule`). */
   stayRules?: StayRulesModule;
+  /** A security check its site asks for, which the person passes in a window. */
+  verification?: VerificationModule;
   links: ProviderLinks;
   dispose?(): Promise<void>;
 }
@@ -492,6 +517,7 @@ export function assembleProvider(
   if (impl.bookings) provider.bookings = impl.bookings;
   if (impl.auth) provider.auth = impl.auth;
   if (impl.stayRules) provider.stayRules = impl.stayRules;
+  if (impl.verification) provider.verification = impl.verification;
   if (typeof impl.dispose === 'function') provider.dispose = impl.dispose.bind(impl);
   return provider;
 }

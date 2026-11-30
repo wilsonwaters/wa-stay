@@ -293,6 +293,20 @@ describe('ProviderWindows', () => {
     expect(handle.currentUrl()).toBe('https://dbcab2c.b2clogin.com/x?y=1');
   });
 
+  it("a security-check window is titled for its purpose, on the provider's allow-list", () => {
+    windows.open({
+      ...PAYMENT,
+      kind: 'verification',
+      url: 'https://parkstay.dbca.wa.gov.au/search',
+      allowedOrigins: ['https://parkstay.dbca.wa.gov.au'],
+      openBlockedExternally: true,
+    });
+    const window = lastWindow();
+    expect(window.options.title).toBe('ParkStay — Security check');
+    expect(window.webContents.willNavigate('https://elsewhere.example/')).toBe(true);
+    expect(electron.shell.openExternal).toHaveBeenCalledWith('https://elsewhere.example/');
+  });
+
   it('the payment window allows *.dbca.wa.gov.au, and only logs a blocked host', () => {
     windows.open(PAYMENT);
     const window = lastWindow();

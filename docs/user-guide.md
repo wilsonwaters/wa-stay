@@ -96,6 +96,11 @@ Click a place to open its page:
   {park}** opens the park's contact page (its staff book it as separate stays); at ParkStay,
   each part in order (a site and its nights) with **Book {dates} on ParkStay** for each, the
   fewest bookings that cover your stay. A price reads "about";
+- **Open security check**: Stay Rottnest's site may ask you to prove you're a person before
+  WA Stay can check it. The card then says so, and the button opens Stay Rottnest's own page
+  for your dates in a window, where you do it as on any website. Once you have, the window
+  closes and WA Stay checks again; closing the window first checks nothing. WA Stay never does
+  the security check for you;
 - **Book on {booking site}** opens its booking page in your browser with this place and
   your dates chosen: ParkStay's search page, whose **See availability** takes you on to book,
   or the RAC park's booking page. With an RAC member number saved, **Copy RAC member number**
@@ -123,6 +128,10 @@ A watch checks a place for your dates on a schedule and tells you when sites fre
    after the first alert, and, for ParkStay (and RAC with
    its experimental auto-cart turned on), **Hold a site automatically when found**.
 4. Review and **Create watch**.
+
+Stay Rottnest has no watches: its site asks for a security check that you pass yourself, so
+WA Stay checks it only when you ask, on Explore and a place's page. A Stay Rottnest watch made
+with WA Stay 2.2.0 is paused, and says why.
 
 Each watch shows its last result, when it last checked and next checks, and how many times it
 has found something. Its count of what is free, in the alert too, is the one Explore shows:
@@ -275,9 +284,10 @@ Open Settings from the account menu (top right).
   restart.
 
   Stay Rottnest has no account in WA Stay. Its row has a **Notice** group instead: WA Stay
-  checks Stay Rottnest only once you have read and accepted its notice about Stay Rottnest's
-  rule on automated software ("Notice accepted on {date}"), and **Withdraw** stops checking at
-  once.
+  checks Stay Rottnest only when you ask, and only once you have read and accepted its notice
+  about Stay Rottnest's rule on automated software ("Notice accepted on {date}"); **Withdraw**
+  stops checking at once. If you accepted it in WA Stay 2.2.0, you're asked again: it now says
+  that WA Stay never watches Stay Rottnest and that you pass its security check yourself.
 
 - **Notifications.** **Desktop notifications** and **Play a sound**, and **Email**: your SMTP
   settings (Gmail, Outlook or your own server), where to send alerts, and **Send test email**.

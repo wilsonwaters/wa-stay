@@ -80,6 +80,7 @@ export const CHANNELS = {
     notice: 'providers:notice',
     acceptNotice: 'providers:accept-notice',
     withdrawNotice: 'providers:withdraw-notice',
+    verify: 'providers:verify',
   },
   catalog: {
     search: 'catalog:search',

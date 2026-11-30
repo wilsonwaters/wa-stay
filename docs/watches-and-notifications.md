@@ -24,8 +24,7 @@ provider, the place and your dates, and opens on "Your stay"). Five steps:
    ([below](#what-a-check-does)).
 4. **Alerts.**
    - **Check every**: 15 minutes, 30 minutes, 1, 4 or 12 hours, or daily (default 1 hour).
-     A provider can set a longer minimum (`limits.minWatchIntervalMinutes`: Stay
-     Rottnest's is 30 minutes). A watch saved by
+     A provider can set a longer minimum (`limits.minWatchIntervalMinutes`). A watch saved by
      the old 1.x app with a shorter interval keeps it as an extra option, and is run every
      15 minutes.
    - **Alert on partial availability**: also tell you when only some nights are free.
@@ -156,10 +155,12 @@ Resorts asks for 10 seconds, so its requests go one at a time:
   the request away (HTTP 429). WA Stay won't ask again until 3:45 pm." It checks again at its
   next check after that.
 
-Stay Rottnest asks for 60 seconds, and one search of it answers every watch, check and Explore
-count for the same stay and party, so ten watches of one stay cost one request. It isn't checked
-from 5:30 am to noon on its Open Days, and a request it turns away stops every check of it for 12
-hours, doubling up to 7 days ([Stay Rottnest](providers/rottnest/README.md#availability)).
+Stay Rottnest has no watches: its site asks for a security check that you pass yourself, in its
+own page, so WA Stay checks it only when you ask (a place's **Check availability**, your dates on
+Explore) and never in the background
+([Stay Rottnest](providers/rottnest/README.md#the-security-check)). A Stay Rottnest watch made
+with WA Stay 2.2.0 is paused when WA Stay starts, and reads "WA Stay can't watch Stay Rottnest,
+so this watch is paused. Check dates on the place's page instead."; it can't be turned back on.
 
 ParkStay asks for no pause. [How RAC is paced](providers/rac/README.md#pacing).
 
@@ -168,7 +169,7 @@ ParkStay asks for no pause. [How RAC is paced](providers/rac/README.md#pacing).
 Some providers' terms put a risk on you for using WA Stay with them, and WA Stay asks you to read
 a notice before it checks them at all (Stay Rottnest's, about its rule on automated software).
 Until you accept it, a watch on that provider can't be created, and an existing one doesn't
-check: it reads "Paused: read and accept Stay Rottnest's notice in WA Stay." The new-watch flow
+check: it reads "Paused: read and accept {provider}'s notice in WA Stay." The new-watch flow
 shows the notice when you choose the provider. Once you accept it, paused watches check again at
 their next check. Withdrawing it in Settings → Accounts pauses them again at once.
 

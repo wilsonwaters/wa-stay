@@ -438,6 +438,28 @@ describe('ProviderRegistry.register', () => {
         (p) => ((p as { stayRules?: object }).stayRules = {}),
         /stayRules needs stayRules\.check/,
       ],
+      [
+        'verification',
+        { capabilities: { watches: false } },
+        (p) =>
+          ((p as { verification?: object }).verification = {
+            origins: ['http://bookings.fake.example'],
+            url: () => 'https://bookings.fake.example/search',
+            verified: async () => undefined,
+          }),
+        /verification\.origins must be https origins or https:\/\/\*\.<domain> patterns/,
+      ],
+      [
+        'verification/watches',
+        {},
+        (p) =>
+          ((p as { verification?: object }).verification = {
+            origins: ['https://bookings.fake.example'],
+            url: () => 'https://bookings.fake.example/search',
+            verified: async () => undefined,
+          }),
+        /a provider with verification has no watches/,
+      ],
       ['snipes', {}, (p) => delete p.release, /snipes needs availability and release/],
       [
         'release modes supported',
@@ -464,6 +486,25 @@ describe('ProviderRegistry.register', () => {
       const fake = createFakeProvider(options);
       breakIt(fake);
       expectRegistrationError(fake, message);
+    });
+
+    it('a verification module needs url and verified, and registers with watches off', () => {
+      const broken = createFakeProvider({ capabilities: { watches: false } });
+      (broken as { verification?: object }).verification = {
+        origins: ['https://bookings.fake.example'],
+      };
+      expectRegistrationError(broken, /verification needs url and verified/);
+
+      const fake = createFakeProvider({ capabilities: { watches: false } });
+      (fake as { verification?: object }).verification = {
+        origins: ['https://bookings.fake.example'],
+        url: () => 'https://bookings.fake.example/search',
+        verified: async () => undefined,
+      };
+      const registry = new ProviderRegistry();
+      expect(register(registry, fake).verification?.origins).toEqual([
+        'https://bookings.fake.example',
+      ]);
     });
 
     it('watches alone also needs availability.check', () => {

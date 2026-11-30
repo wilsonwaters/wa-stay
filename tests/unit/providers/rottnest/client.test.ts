@@ -4,7 +4,9 @@
  * rottnest-terms.md`): only `GET /rates-room1` with the search's own fields; no redirect
  * followed; a 403, 429, Cloudflare challenge or waiting room rejects with a non-retryable
  * `ProviderHttpError` (403 or 429) and stops every request for 12 hours, doubling to 7 days,
- * kept in the provider's state; nothing on an Open Day morning.
+ * kept in the provider's state; nothing on an Open Day morning. A challenge, and its
+ * cool-down, is a `VerificationRequiredError`, which ends once the person passes the security
+ * check in WA Stay's window (`liftChallenge`, architecture-notes §12.41).
  */
 
 import {
@@ -12,6 +14,7 @@ import {
   isProviderBlock,
   ProviderError,
   ProviderHttpError,
+  VerificationRequiredError,
   type HopRequest,
 } from '@main/providers/sdk';
 import {
@@ -159,14 +162,20 @@ describe('RottnestClient: blocks', () => {
       expect(error.status).toBe(status);
       expect(error.retryable).toBe(false);
       expect(isProviderBlock(error)).toBe(true);
+      // A security check is the person's to pass, in WA Stay's window
+      const challenged = /challenge/.test(_label);
+      expect(error instanceof VerificationRequiredError).toBe(challenged);
       expect(error.message).toMatch(
-        /^Stay Rottnest turned the check away \(.+\)\. WA Stay won't ask again until /
+        challenged
+          ? /^Stay Rottnest asks for its security check\. Pass it in WA Stay's window, or WA Stay won't ask again until /
+          : /^Stay Rottnest turned the check away \(.+\)\. WA Stay won't ask again until /
       );
       expect(http.requests).toHaveLength(1);
 
-      // Every request in the next 12 hours is refused, unsent
+      // Every request in the next 12 hours is refused, unsent, for the same reason
       now = new Date(START.getTime() + ROTTNEST_BLOCK_COOLDOWN_MS - 60_000);
-      await failure(client.search(STAY), ProviderHttpError);
+      const again = await failure(client.search(STAY), ProviderHttpError);
+      expect(again instanceof VerificationRequiredError).toBe(challenged);
       expect(http.requests).toHaveLength(1);
       // The log names the cause and the pause, never the stay
       const messages = logger.lines.map((line) => line.message);
@@ -176,6 +185,42 @@ describe('RottnestClient: blocks', () => {
       expect(messages.join('\n')).not.toMatch(/2027-06-28|adults/);
     }
   );
+
+  it("ends a challenge's cool-down once the person passed the check, keeping its count", async () => {
+    let answer: HopAnswer = { status: 403, headers: { 'cf-mitigated': 'challenge' } };
+    const client = makeClient(() => answer);
+    await failure(client.search(STAY), VerificationRequiredError);
+    now = new Date(START.getTime() + HOUR);
+
+    await client.liftChallenge();
+    expect(logger.lines.map((line) => line.message)).toContain(
+      'Security check passed in its window; checks may be asked again'
+    );
+    // Challenged again after passing it: a block in a row, so 24 hours
+    await failure(client.search(STAY), VerificationRequiredError);
+    expect(http.requests).toHaveLength(2);
+    const block = (await state.get(ROTTNEST_BLOCK_STATE_KEY)) as { durationMs: number };
+    expect(block.durationMs).toBe(2 * ROTTNEST_BLOCK_COOLDOWN_MS);
+
+    // Passed again, and answered this time: the run of blocks is over
+    await client.liftChallenge();
+    answer = { body: PAGE };
+    await expect(client.search(STAY)).resolves.toMatchObject({ body: PAGE });
+    expect(await state.get(ROTTNEST_BLOCK_STATE_KEY)).toBeUndefined();
+  });
+
+  it('leaves any other cool-down as it is, and does nothing without one', async () => {
+    const client = makeClient(() => ({ status: 403 }));
+    await client.liftChallenge();
+    expect(await state.get(ROTTNEST_BLOCK_STATE_KEY)).toBeUndefined();
+
+    await failure(client.search(STAY), ProviderHttpError);
+    const before = await state.get(ROTTNEST_BLOCK_STATE_KEY);
+    await client.liftChallenge();
+    expect(await state.get(ROTTNEST_BLOCK_STATE_KEY)).toEqual(before);
+    await failure(client.search(STAY), ProviderHttpError);
+    expect(http.requests).toHaveLength(1);
+  });
 
   it('asks again after the cool-down, and an answer ends the run of blocks', async () => {
     let answer: HopAnswer = { status: 429 };

@@ -20,6 +20,11 @@ import {
 import { currentRoute, renderWithApp } from '@tests/utils/renderer/renderWithApp';
 
 const NOTICE = ROTTNEST_MANIFEST.notice!;
+/** A provider with a notice and watches: Stay Rottnest as 2.2.0 had it (none since §12.41). */
+const WATCHED_WITH_NOTICE = {
+  ...ROTTNEST_MANIFEST,
+  capabilities: { ...ROTTNEST_MANIFEST.capabilities, watches: true },
+};
 const REFUSED = "Read and accept Stay Rottnest's notice in WA Stay first.";
 const GEORDIE = makeLocation({
   providerId: 'rottnest',
@@ -39,13 +44,13 @@ function api({ accepted = false, create = jest.fn() } = {}) {
     providerId: 'rottnest',
     required: true,
     accepted: isAccepted,
-    version: 1,
+    version: NOTICE.version,
   });
   const created = makeWatch({ id: 42, providerId: 'rottnest' });
   if (!create.getMockImplementation()) create.mockResolvedValue(ok(created));
   return {
     providers: {
-      list: jest.fn().mockResolvedValue(ok([PARKSTAY_MANIFEST, ROTTNEST_MANIFEST])),
+      list: jest.fn().mockResolvedValue(ok([PARKSTAY_MANIFEST, WATCHED_WITH_NOTICE])),
       notice: jest.fn(async () => ok(status())),
       acceptNotice: jest.fn(async () => {
         isAccepted = true;
@@ -96,7 +101,7 @@ describe('NewWatchPage: a provider with a notice', () => {
 
     await accept(user);
     expect(await screen.findByRole('heading', { level: 2, name: /Location$/ })).toBeInTheDocument();
-    expect(mock.providers.acceptNotice).toHaveBeenCalledWith('rottnest', 1);
+    expect(mock.providers.acceptNotice).toHaveBeenCalledWith('rottnest', NOTICE.version);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

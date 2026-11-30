@@ -16,6 +16,7 @@ const DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
   ACCOUNT_BUSY: 'Your account with the booking site is in use by a snipe or hold',
   HOLD_EXPIRED: 'The hold has expired',
   NOTICE_REQUIRED: "Read and accept the booking site's notice first",
+  VERIFICATION_REQUIRED: "Pass the booking site's security check first",
   NOT_IMPLEMENTED: 'Not available yet',
 };
 

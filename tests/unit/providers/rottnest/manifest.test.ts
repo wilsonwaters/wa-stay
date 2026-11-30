@@ -13,11 +13,12 @@ describe('Stay Rottnest manifest', () => {
     expect(ProviderManifestSchema.safeParse(rottnestManifest).success).toBe(true);
   });
 
-  it('only looks: no hold, booking import, waiting room, account or experiment to turn them on', () => {
+  it('only looks, when asked: no watch, hold, booking import, waiting room, account or experiment', () => {
     expect(rottnestManifest.capabilities).toMatchObject({
       availability: true,
       bulkAvailability: true,
-      watches: true,
+      // Its site's security check is passed by the person, for a check they started (§12.41)
+      watches: false,
       holds: false,
       bookingImport: false,
       accessGate: false,
@@ -76,5 +77,16 @@ describe('Stay Rottnest manifest', () => {
     expect(text).toContain('The risk is yours');
     expect(text).toContain('withdraw this');
     expect(notice.confirmLabel).toMatch(/^I understand/);
+  });
+
+  it("says, in its version 2, that it checks only when asked and that the person passes Stay Rottnest's security check", () => {
+    const notice = rottnestManifest.notice!;
+    expect(notice.version).toBe(2);
+    const text = [notice.body, ...notice.points].join('\n');
+    expect(text).toContain('only when you ask');
+    expect(text).toContain('never watches');
+    expect(text).toContain('security check');
+    expect(text).toContain('never passes it for you');
+    expect(text).not.toMatch(/every 30 minutes/);
   });
 });

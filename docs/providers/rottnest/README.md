@@ -9,8 +9,10 @@ and no browser is driven.
 
 Stay Rottnest's booking terms don't allow bookings "made or assisted by the use of automated
 software", so this module is built around what that means for the person
-([The notice and the risk](#the-notice-and-the-risk)): it only looks, slowly, after the person
-has accepted a notice, and never holds, books or signs in.
+([The notice and the risk](#the-notice-and-the-risk)): it only looks, slowly, when the person
+asks, after they have accepted a notice, and never watches, holds, books or signs in. Stay
+Rottnest's site also asks for a security check, which the person passes in Stay Rottnest's own
+page ([The security check](#the-security-check)).
 
 - [Endpoints](endpoints.md): the one request the module sends, the pages it links to, and what
   it never uses.
@@ -22,7 +24,8 @@ has accepted a notice, and never holds, books or signs in.
 - [Manifest](#manifest)
 - [The precincts](#the-precincts)
 - [Availability](#availability)
-- [Explore's counts and watches](#explores-counts-and-watches)
+- [Explore's counts](#explores-counts)
+- [The security check](#the-security-check)
 - [Booking rules](#booking-rules)
 - [Open Days](#open-days)
 - [Site Sniper: Open Day plans](#site-sniper-open-day-plans)
@@ -35,23 +38,23 @@ has accepted a notice, and never holds, books or signs in.
 
 `rottnestManifest` in `src/main/providers/rottnest/manifest.ts`:
 
-| Field                     | Value                                                                                                                                                     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`, `name`, `shortName` | `rottnest`, Stay Rottnest, Stay Rottnest                                                                                                                  |
-| `integration`             | `api` (one HTML results page through `ctx.http`; no browser automation)                                                                                   |
-| `brand`                   | `#9E3819` (the app's deep coral) with the monogram `SR`: plain text, never RIA's logo or colours                                                          |
-| `locationKinds`           | cabin (the self-contained precincts), campground, other (Kingstown)                                                                                       |
-| `timezone`, `currency`    | `Australia/Perth`, `AUD`                                                                                                                                  |
-| `limits`                  | watches every 30 minutes at most, 1 request in flight, 60 s between background requests (`minRequestIntervalMs`), catalogue fresh for 24 h (it is a seed) |
-| `releaseModes`            | `open_day` "On its Open Day", reminder-only, with three reminders and a checklist ([below](#site-sniper-open-day-plans))                                  |
-| `notice`                  | "Before WA Stay checks Stay Rottnest", version 1 ([below](#the-notice-and-the-risk))                                                                      |
+| Field                     | Value                                                                                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `name`, `shortName` | `rottnest`, Stay Rottnest, Stay Rottnest                                                                                                |
+| `integration`             | `api` (one HTML results page through `ctx.http`; no browser automation)                                                                 |
+| `brand`                   | `#9E3819` (the app's deep coral) with the monogram `SR`: plain text, never RIA's logo or colours                                        |
+| `locationKinds`           | cabin (the self-contained precincts), campground, other (Kingstown)                                                                     |
+| `timezone`, `currency`    | `Australia/Perth`, `AUD`                                                                                                                |
+| `limits`                  | 1 request in flight, 60 s between background requests (`minRequestIntervalMs`), catalogue fresh for 24 h (it is a seed); no watches run |
+| `releaseModes`            | `open_day` "On its Open Day", reminder-only, with three reminders and a checklist ([below](#site-sniper-open-day-plans))                |
+| `notice`                  | "Before WA Stay checks Stay Rottnest", version 2 ([below](#the-notice-and-the-risk))                                                    |
 
 | Capability                        |                                           | Module                                                                                                                                                     |
 | --------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `catalog` (`catalogMode: 'full'`) | yes                                       | `precincts.ts` (the nine precincts and their 68 room types, a seed of facts) and `catalog.ts`: nothing is requested for the catalogue or a precinct's page |
 | `availability`                    | yes                                       | `availability.ts` and `results-page.ts`: one search for the whole island, shared                                                                           |
 | `bulkAvailability`                | yes                                       | `availability.ts`: Explore's free counts, from the same search                                                                                             |
-| `watches`                         | yes                                       | uses `availability`, every 30 minutes at most                                                                                                              |
+| `watches`                         | no                                        | its site's security check is passed by the person, for a check they start ([below](#the-security-check))                                                   |
 | `snipes`                          | yes (Site Sniper is marked "coming soon") | `release-policy.ts`: Open Day plans, which only remind                                                                                                     |
 | `holds`                           | no                                        | WA Stay never holds, carts or books on Stay Rottnest                                                                                                       |
 | `accessGate`                      | no                                        | the Open Day waiting room is the person's, in their own browser                                                                                            |
@@ -59,8 +62,9 @@ has accepted a notice, and never holds, books or signs in.
 | `account`                         | `none`                                    | every check is anonymous                                                                                                                                   |
 
 The module also has booking rules (`stayRules`: `rules.ts`, with `booking-guides.ts` and
-`public-holidays.ts`) and the release status (`release.ts`, with `open-days.ts`). `links.ts`
-gives every link, and `client.ts` sends every request ([endpoints](endpoints.md)).
+`public-holidays.ts`), the release status (`release.ts`, with `open-days.ts`) and its security
+check (`verification`, in `index.ts`). `links.ts` gives every link, and `client.ts` sends every
+request ([endpoints](endpoints.md)).
 
 ## The precincts
 
@@ -85,17 +89,15 @@ Stay Rottnest's results page (`GET /rates-room1`) answers one stay for **every**
 the island at once, whatever its filters, and only for the whole stay: a room type is free
 (with "from $…" for the stay) or "Unavailable on your dates". So:
 
-- **One search, shared.** The place page's check, Explore's counts and every watch of the same
-  stay and party share one search: one in flight, and its answer kept for 2 minutes. Ten
-  watches of one stay cost one request.
+- **One search, shared.** The place page's check and Explore's counts of the same stay and
+  party share one search: one in flight, and its answer kept for 2 minutes.
 - **A room type is free** when its card is not marked unavailable, shows a price, and sleeps
   the whole party (adults, children and infants; Stay Rottnest counts children 0–17, so
   infants are sent as children). All its nights are then available, and its price is the
   stay's total, never a nightly rate. `freeCount` is 1: the page says whether at least one
   unit of the type is free, never how many.
 - **Not free** reads as nights `unknown`, labelled "Unavailable for these dates" (the page's
-  whole-stay "no" can't say which night) or "Sleeps N at most". So a watch's partial match
-  never fires on Stay Rottnest.
+  whole-stay "no" can't say which night) or "Sleeps N at most".
 - **Rates.** `RIA25` reads "25% deposit when booked"; `CAMPING` and `HOSTS` "Paid in full when
   booked".
 - **Links.** "Book on Stay Rottnest" is Stay Rottnest's own search for the stay, showing the
@@ -106,15 +108,33 @@ the island at once, whatever its filters, and only for the whole stay: a room ty
   with why) or one not on sale yet (every night not released, with when it opens). When every
   precinct is in that state, Explore's search sends nothing.
 
-## Explore's counts and watches
+## Explore's counts
 
 Explore's free counts come from the same search: per precinct, the number of room types free
 for the whole stay (a lower bound on the units free), by stay type. A precinct the rules refuse
 reads "Not bookable for these dates"; one whose stay isn't on sale reads "Opens Wed 4 Nov".
 
-A watch checks every 30 minutes at most, and its alert links to Stay Rottnest's search for the
-stay. Watches of the same stay share searches, and the core spaces background requests 60 s
-apart.
+## The security check
+
+Stay Rottnest's booking engine screens requests with Cloudflare's security check ("Just a
+moment…"), and answered WA Stay 2.2.0's first live check with one. WA Stay never answers it:
+the client counts it as a block (the 12-hour cool-down, [endpoints](endpoints.md#rules-every-request-follows)),
+and the check that met it says why.
+
+- **The person passes it, for a check they started.** The place page's check and Explore's
+  notice offer "Open security check". It opens Stay Rottnest's own search for the stay in a
+  window on the provider's partition (`persist:provider-rottnest`, whose cookies WA Stay's
+  requests send), where the person passes the check as in any browser. Once a page of
+  `bookings.stayrottnest.com` loads with a 2xx status, the window waits 2 s, closes, and the
+  check is asked again. Closing the window first asks nothing.
+- **Passing it ends the challenge's cool-down,** and only that one: a 403's or a waiting
+  room's stays. Its count stays too, so a check challenged again after the person passed is a
+  block in a row (24 hours, then doubling).
+- **No watches.** Nothing checks in the background on what the person passed, so Stay
+  Rottnest has none. A watch made with 2.2.0 is paused when the app starts ("WA Stay can't
+  watch Stay Rottnest, so this watch is paused. Check dates on the place's page instead.").
+- **Not certain to work.** Whether Stay Rottnest then answers WA Stay's own request depends on
+  its site; if it doesn't, the check is turned away again and the cool-down doubles.
 
 ## Booking rules
 
@@ -139,7 +159,7 @@ and the terms say only that restrictions may apply. Neither is there a general t
 Saturday minimum: the guides from September 2026 don't set one. A rule that covers only some
 of the room types a stay could take is a note, unless the person chose types it covers.
 
-A watch or snipe the rules refuse is not created, and says which part of the stay to change.
+An Open Day plan the rules refuse is not created, and says which part of the stay to change.
 
 ## Open Days
 
@@ -154,8 +174,8 @@ A watch or snipe the rules refuse is not created, and says which part of the sta
   bookings into January 2027 on this Open Day"), and then the stay waits for the later month's
   Open Day.
 - **Quiet on Open Day mornings.** From 5:30 am to noon Perth time on an Open Day the client
-  sends nothing: watches wait, and a check says why ("It's Stay Rottnest's Open Day, so WA
-  Stay doesn't check this morning.").
+  sends nothing, and a check says why ("It's Stay Rottnest's Open Day, so WA Stay doesn't
+  check this morning.").
 
 Each precinct's page describes the Open Days and the next one.
 
@@ -178,7 +198,7 @@ checks:
   devices, numbers or browsers help (`tests/unit/providers/rottnest/manifest.test.ts`).
 
 The person joins the waiting room and books in their own browser. Once the Open Day has come,
-the plan offers a watch for the same stay.
+the plan links to the place's page with the same stay ("Check for cancellations").
 
 ## The notice and the risk
 
@@ -187,22 +207,24 @@ made or assisted by automated software, including programs for web scraping or r
 If RIA reasonably suspects a booking was, it may cancel it without a refund and block the
 internet connection it came from.
 
-WA Stay's checks are automated, so a booking made after one of its alerts could count as
-assisted. The risk is the person's, and they take it knowingly: before WA Stay sends Stay
-Rottnest anything, they read the provider's **notice** (`manifest.notice`) and tick "I
-understand, and I want WA Stay to check Stay Rottnest for me". Until then the core asks Stay
-Rottnest nothing: Explore offers the notice, the place page asks it before a check, and watches
-are paused. It can be withdrawn in Settings → Accounts, and checking stops at once. A new
-version of the notice asks again. Open Day plans need no notice, as they send nothing.
+WA Stay's checks are automated, so a booking made after one of them could count as assisted.
+The risk is the person's, and they take it knowingly: before WA Stay sends Stay Rottnest
+anything, they read the provider's **notice** (`manifest.notice`) and tick "I understand, and I
+want WA Stay to check Stay Rottnest for me". Until then the core asks Stay Rottnest nothing:
+Explore offers the notice, and the place page asks it before a check. It can be withdrawn in
+Settings → Accounts, and checking stops at once. Version 2 says WA Stay checks only when asked,
+never watches, and that the person passes Stay Rottnest's security check themselves; as a new
+version, it asks again. Open Day plans need no notice, as they send nothing.
 
 To keep the risk small, the module keeps to these limits:
 
 1. **Only looks:** one search page, never a hold, cart, form, sign-in or the booking step.
-2. **Slowly:** one request at a time, 60 s apart in the background, one shared search per
-   stay, and watches every 30 minutes at most.
+2. **Slowly, and only when asked:** one request at a time, one shared search per stay, and no
+   watches.
 3. **Quiet on Open Day mornings.**
 4. **No evasion:** the app's one browser identity, no redirect followed, and a block,
-   challenge or waiting room stops every request for 12 hours, doubling up to 7 days.
+   challenge or waiting room stops every request for 12 hours, doubling up to 7 days. A
+   security check is passed by the person, in Stay Rottnest's own page, never by WA Stay.
 5. **Anonymous:** no account, and no cookie of the person's.
 6. **Facts only:** no RIA photos, descriptions, maps or logos.
 
@@ -210,7 +232,9 @@ To keep the risk small, the module keeps to these limits:
 
 - Request anything but `GET /rates-room1` on `bookings.stayrottnest.com`.
 - Open, request or link to the booking step (`/details/…`), or post any form.
-- Enter the waiting room, answer a challenge, or retry a request that was turned away.
+- Enter the waiting room, answer a security check (the person does, in Stay Rottnest's own
+  page), or retry a request that was turned away.
+- Watch: check in the background, on a schedule or on what the person passed.
 - Sign in, or use the person's Stay Rottnest account or cookies.
 - Hold, cart, book or pay. The person books on Stay Rottnest's own site.
 - Show RIA's photos, descriptions or maps, or its logo.
@@ -228,12 +252,17 @@ from it with every room type unavailable (`tests/fixtures/providers/rottnest/REA
 
 - `tests/integration/rottnest-provider.test.ts`: the contract suite on the recorded page, the
   shared search, the mapping and Explore's counts.
-- `tests/unit/providers/rottnest/`: the manifest (its limits, the notice's words and the plan's
-  copy guard), the client's rules (one path, the block cool-down, the Open Day pause), the
-  results page, the precincts, the Open Days, the release status, the booking rules on the
+- `tests/unit/providers/rottnest/`: the manifest (its limits, no watches, the notice's words
+  and the plan's copy guard), the client's rules (one path, the block cool-down, a security
+  check's end once passed, the Open Day pause), the results page, the precincts, the Open Days, the release status, the booking rules on the
   guides' own examples, and the booking guides' and public holidays' data.
 - `tests/unit/scheduler/plan-reminders.test.ts`: Open Day plans on fake timers, with the real
   provider.
 - `tests/e2e/rottnest-notice.spec.ts` and `tests/e2e/rottnest-plan.spec.ts`: the built app with
   no Stay Rottnest routes until the notice is accepted, so any request before then would be
   refused and logged.
+- `tests/e2e/rottnest-security-check.spec.ts`: the built app answered with a made-up challenge
+  page: Explore and the place page offer the security check, and its window's page load is the
+  only request that leaves the fixtures (cancelled by fixture mode's guard).
+- `tests/unit/providers/verification.test.ts` and
+  `tests/integration/provider-verification.test.ts`: the security check's window and its IPC.

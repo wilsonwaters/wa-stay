@@ -33,7 +33,8 @@ types and zod schemas, calendar-date helpers. It never imports Node or Electron.
 src/
 ├── main/
 │   ├── app/          # composition root (container.ts), paths, main window, CSP, single instance,
-│   │                 # provider sign-in/payment windows, launch at login, quit hold, local profile
+│   │                 # provider windows (sign-in, payment, security check), launch at login, quit hold,
+│   │                 # local profile
 │   ├── core/         # provider-agnostic services: catalog, watches, snipes, bookings, holds,
 │   │                 # accounts, notifications (+ notifiers/), stay-param rules
 │   ├── providers/    # sdk/ (the provider SDK), registry.ts, index.ts (built-ins), parkstay/, rac/

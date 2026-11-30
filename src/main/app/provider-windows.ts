@@ -1,5 +1,6 @@
 /**
- * Provider sign-in and payment windows (brief D5; architecture-notes §7, §12.32).
+ * Provider sign-in, payment and security-check windows (brief D5; architecture-notes §7,
+ * §12.32, §12.41).
  *
  * A provider window shows the provider's own pages, on the provider's session partition
  * (`persist:provider-<id>`), the one its `ElectronSessionHttpClient` uses. Cookies the person
@@ -64,6 +65,13 @@ import { logger } from '../utils/logger';
 
 const log = logger.child({ module: 'provider-windows' });
 
+/** The window title's purpose, after the provider's name. */
+const PURPOSE: Record<ProviderWindowKind, string> = {
+  'sign-in': 'Sign in',
+  payment: 'Payment',
+  verification: 'Security check',
+};
+
 const WIDTH = 520;
 const HEIGHT = 760;
 
@@ -82,7 +90,7 @@ const ERR_ABORTED = -3;
 /** Every provider window's webContents. */
 const providerContents = new WeakSet<object>();
 
-/** True for the webContents of a provider sign-in or payment window. */
+/** True for the webContents of a provider window (sign-in, payment or security check). */
 export function isProviderWindow(contents: unknown): boolean {
   return typeof contents === 'object' && contents !== null && providerContents.has(contents);
 }
@@ -164,7 +172,7 @@ export class ProviderWindows implements ProviderWindowOpener, ProviderSessionSto
 
     const partition = providerPartition(providerId);
     this.harden(electronSession.fromPartition(partition));
-    const baseTitle = `${request.providerName} — ${kind === 'sign-in' ? 'Sign in' : 'Payment'}`;
+    const baseTitle = `${request.providerName} — ${PURPOSE[kind]}`;
     const parent = this.parent && !this.parent.isDestroyed() ? this.parent : undefined;
     const window = new BrowserWindow({
       ...(parent ? { parent } : {}),

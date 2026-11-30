@@ -265,8 +265,9 @@ export const RAC_AUTO_CART_MANIFEST: ProviderManifest = {
 
 /**
  * Stay Rottnest as main registers it (tests/unit/renderer/mock-manifests.test.ts pins it to the
- * real manifest): Explore's free counts and watches, nothing held or booked, its terms' limits,
- * and its notice, which the person accepts before WA Stay checks anything there (§12.37).
+ * real manifest): Explore's free counts and a place's check when asked, no watches, nothing
+ * held or booked, its terms' limits, and its notice, which the person accepts before WA Stay
+ * checks anything there (§12.37).
  */
 export const ROTTNEST_MANIFEST: ProviderManifest = {
   id: 'rottnest',
@@ -285,7 +286,7 @@ export const ROTTNEST_MANIFEST: ProviderManifest = {
     catalogMode: 'full',
     availability: true,
     bulkAvailability: true,
-    watches: true,
+    watches: false,
     snipes: true,
     holds: false,
     bookingImport: false,
@@ -339,14 +340,15 @@ export const ROTTNEST_MANIFEST: ProviderManifest = {
     },
   ],
   notice: {
-    version: 1,
+    version: 2,
     title: 'Before WA Stay checks Stay Rottnest',
     body:
       "Stay Rottnest's booking terms (clause 4, Use of Automated Software) say bookings may not be made or assisted by automated software, including programs used for web scraping or rate shopping.\n\n" +
-      'WA Stay checks Stay Rottnest automatically, so a booking you make after one of its checks or alerts could count as assisted.',
+      'WA Stay checks Stay Rottnest for you when you ask it to, so a booking you make after one of its checks could count as assisted.',
     points: [
       'If the Rottnest Island Authority reasonably suspects a booking was made with the help of automated software, it may cancel the booking without a refund, and block your internet connection from its website.',
-      'WA Stay only looks: it checks from your computer and your internet connection, a watch at most every 30 minutes, and it never holds, books or signs in for you. You book on Stay Rottnest yourself.',
+      'WA Stay only looks: it checks from your computer and your internet connection, only when you ask, and it never watches, holds, books or signs in for you. You book on Stay Rottnest yourself.',
+      "Stay Rottnest may ask for its security check first. WA Stay opens Stay Rottnest's own page for you to pass it, and never passes it for you.",
       'It does not check on Open Day mornings, and stops for at least 12 hours if Stay Rottnest turns a check away.',
       "The risk is yours to take. If you'd rather not, book on Stay Rottnest's own website: WA Stay still shows its places and links to them.",
       'You can withdraw this in Settings, under Accounts, at any time, and WA Stay stops checking at once.',

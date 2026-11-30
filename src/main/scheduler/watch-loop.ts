@@ -60,12 +60,16 @@ export class WatchLoop {
     this.clock = deps.clock ?? (() => new Date());
   }
 
-  /** Marks unknown-provider watches, spreads the overdue ones, and ticks now. */
+  /**
+   * Marks unknown-provider watches, pauses those whose provider can't run watches, spreads the
+   * overdue ones, and ticks now.
+   */
   start(): void {
     if (this.running) return;
     this.running = true;
     try {
       this.markUnknownProviders();
+      this.pauseUnwatchable();
       this.staggerOverdue();
     } catch (error) {
       log.error('Watch loop could not prepare the overdue watches:', error);
@@ -173,6 +177,19 @@ export class WatchLoop {
       if (this.providers.tryGet(watch.providerId)) continue;
       log.warn(`Watch ${watch.id}: UNKNOWN_PROVIDER "${watch.providerId}"; skipped`);
       this.watches.markUnknownProvider(watch.id);
+    }
+  }
+
+  /**
+   * Active watches of a registered provider that can't run watches (Stay Rottnest, §12.41):
+   * never due, so they are paused with why, rather than left looking active.
+   */
+  private pauseUnwatchable(): void {
+    for (const watch of this.watches.getActiveWatches()) {
+      const provider = this.providers.tryGet(watch.providerId);
+      if (!provider || provider.manifest.capabilities.watches) continue;
+      log.warn(`Watch ${watch.id}: ${watch.providerId} runs no watches; paused`);
+      this.watches.pauseUnwatchable(watch.id, provider.manifest);
     }
   }
 

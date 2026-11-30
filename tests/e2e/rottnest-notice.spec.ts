@@ -20,7 +20,7 @@
 import fs from 'fs';
 import path from 'path';
 import { addDays, todayIn } from '../../src/shared/utils/calendar-date';
-import { nextOpenDay, openDayMorning } from './support/rottnest';
+import { nextOpenDay, openDayMorning, ordinaryDates } from './support/rottnest';
 import { chooseAccountMenuItem, currentRoute } from './support/shell';
 import { expect, test, withoutGuardedRequests, withoutRemoteImages } from './support/wa-stay';
 
@@ -30,29 +30,6 @@ const OFFER = "Stay Rottnest checks dates once you've read and accepted its noti
 const CARD_LINE = "Read Stay Rottnest's notice to check dates";
 const TITLE = 'Before WA Stay checks Stay Rottnest';
 const CONFIRM = 'I understand, and I want WA Stay to check Stay Rottnest for me';
-
-/**
- * Geordie Bay's fixed peak periods (first arrival, last departure: `booking-guides.ts`): there
- * its stays arrive and leave on set dates, so the journey's two nights avoid them.
- */
-const GEORDIE_PEAKS: ReadonlyArray<readonly [string, string]> = [
-  ['2026-11-24', '2027-02-02'],
-  ['2027-03-24', '2027-03-30'],
-  ['2027-04-09', '2027-04-28'],
-];
-
-/** The first two nights from `from` outside Geordie Bay's fixed peak periods. */
-function ordinaryDates(from: string): { arrival: string; departure: string } {
-  let arrival = from;
-  for (let i = 0; i < 200; i++) {
-    const departure = addDays(arrival, 2);
-    if (!GEORDIE_PEAKS.some(([start, end]) => arrival < end && departure > start)) {
-      return { arrival, departure };
-    }
-    arrival = addDays(arrival, 1);
-  }
-  throw new Error('No ordinary dates found');
-}
 
 test('Stay Rottnest is asked nothing until its notice is accepted; withdrawing asks again', async ({
   launchWaStay,

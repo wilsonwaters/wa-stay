@@ -1,15 +1,18 @@
 /**
- * `providers`: the registered accommodation providers, their access gates, their experiments
- * and their notices. Gate changes arrive as `provider:access-status` events.
+ * `providers`: the registered accommodation providers, their access gates, their experiments,
+ * their notices and their security checks. Gate changes arrive as `provider:access-status`
+ * events.
  */
 
 import { z } from 'zod';
 import {
   ExperimentIdSchema,
   ProviderIdSchema,
+  StayQuerySchema,
   type AccessStatus,
   type ProviderId,
   type ProviderManifest,
+  type StayQuery,
 } from '../types/provider.types';
 import { assertTypeEquals } from '../utils/type-equality';
 import { CHANNELS } from './channels';
@@ -70,6 +73,20 @@ export interface ProviderNoticeStatus {
   acceptedAt?: string;
 }
 
+/** The `providers.verify` payload. */
+export interface VerifyProviderRequest {
+  providerId: ProviderId;
+  /** The stay the person was checking: the window opens the provider's search for it. */
+  stay?: StayQuery;
+}
+
+/** How a security check in its window ended (`providers.verify`). */
+export interface ProviderVerificationResult {
+  providerId: ProviderId;
+  /** The person passed the check, so the check that needed it can be asked again. */
+  verified: boolean;
+}
+
 const accessStatusRequest = z.object({ providerId: ProviderIdSchema });
 assertTypeEquals<z.input<typeof accessStatusRequest>, ProviderAccessStatusRequest>(true);
 assertTypeEquals<z.output<typeof accessStatusRequest>, ProviderAccessStatusRequest>(true);
@@ -81,6 +98,10 @@ const setExperimentRequest = z.object({
 });
 assertTypeEquals<z.input<typeof setExperimentRequest>, SetExperimentRequest>(true);
 assertTypeEquals<z.output<typeof setExperimentRequest>, SetExperimentRequest>(true);
+
+const verifyRequest = z.object({ providerId: ProviderIdSchema, stay: StayQuerySchema.optional() });
+assertTypeEquals<z.input<typeof verifyRequest>, VerifyProviderRequest>(true);
+assertTypeEquals<z.output<typeof verifyRequest>, VerifyProviderRequest>(true);
 
 const acceptNoticeRequest = z.object({
   providerId: ProviderIdSchema,
@@ -143,5 +164,16 @@ export const providers = {
     request: accessStatusRequest,
     args: {} as [providerId: ProviderId],
     response: {} as ProviderNoticeStatus,
+  },
+  /**
+   * Opens the provider's security check in a window (or focuses the one open), and answers
+   * once the person has passed it (`verified: true`: ask the check again) or closed the window.
+   * `CAPABILITY` for a provider whose site asks for none; `NOTICE_REQUIRED` before its notice.
+   */
+  verify: {
+    channel: C.verify,
+    request: verifyRequest,
+    args: {} as [providerId: ProviderId, stay?: StayQuery],
+    response: {} as ProviderVerificationResult,
   },
 } satisfies Namespace;

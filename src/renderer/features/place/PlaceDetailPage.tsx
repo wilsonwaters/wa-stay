@@ -11,6 +11,7 @@ import {
   useLocationDetailUpdates,
   useProviders,
   useStayRules,
+  useVerifyProvider,
 } from '../../api';
 import { buildPath, PATTERNS, placeLinkState, ROUTES } from '../../app/routes';
 import { parseStayTypes, stayParamsQuery, type StayParams } from '../../app/stayParams';
@@ -48,6 +49,7 @@ import {
   resolvePlaceLinks,
   sameStay,
   stayQueryOf,
+  verificationNeededMessage,
 } from './placeModel';
 import { MAX_NIGHTS, StayCard, type CheckAbility } from './StayCard';
 import { StayRulesPanel } from '../../components/stay/StayRulesPanel';
@@ -231,6 +233,18 @@ export default function PlaceDetailPage() {
   const awaiting = useRef(false);
   // A provider with a notice the person has not accepted is asked nothing until they do
   const noticeGate = useNoticeGate(manifest);
+  // The provider's security check, passed by the person in a window (§12.41); passing it asks
+  // the check again by itself
+  const verify = useVerifyProvider();
+  const onVerify = () =>
+    verify.mutate(
+      { providerId, ...(requested ? { stay: requested } : {}) },
+      {
+        onSuccess: ({ verified }) => {
+          if (verified) awaiting.current = true;
+        },
+      }
+    );
   // What the provider's booking rules say about the dates in the card (no request to it)
   const stayRules = useStayRules(manifest ? key : null, currentStay);
   // Site Sniper only plans for releases here: every release mode only reminds (§12.39)
@@ -263,6 +277,8 @@ export default function PlaceDetailPage() {
         announce(rateLimitedMessage(shortName));
       } else if (kind === 'notice') {
         announce(noticeNeededMessage(shortName));
+      } else if (kind === 'verification') {
+        announce(verificationNeededMessage(shortName));
       }
       // Anything else shows an alert, which announces itself.
       return;
@@ -445,6 +461,9 @@ export default function PlaceDetailPage() {
             onRetry={() => void check.refetch()}
             // Accepting asks the check again by itself (its answer is dropped)
             onReadNotice={() => noticeGate.ask()}
+            onVerify={onVerify}
+            verifying={verify.isPending}
+            verifyFailed={verify.isError}
             rules={
               stayRules.data && (
                 <StayRulesPanel

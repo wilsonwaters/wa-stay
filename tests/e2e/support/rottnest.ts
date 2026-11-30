@@ -1,7 +1,7 @@
 /**
  * Stay Rottnest's Open Days for the e2e journeys, worked out as `open-days.ts` does: 8:30 am
  * Perth on the first Wednesday of a month (a week later when that is New Year's Day), opening
- * the month of stays eight months on.
+ * the month of stays eight months on; and dates its booking rules allow at Geordie Bay.
  */
 
 import { addDays, todayIn } from '../../../src/shared/utils/calendar-date';
@@ -58,4 +58,27 @@ export function openDayMorning(now = new Date()): boolean {
     hourCycle: 'h23',
   }).format(now);
   return hm >= '05:30' && hm < '12:00';
+}
+
+/**
+ * Geordie Bay's fixed peak periods (first arrival, last departure: `booking-guides.ts`): there
+ * its stays arrive and leave on set dates, so a journey's two nights avoid them.
+ */
+const GEORDIE_PEAKS: ReadonlyArray<readonly [string, string]> = [
+  ['2026-11-24', '2027-02-02'],
+  ['2027-03-24', '2027-03-30'],
+  ['2027-04-09', '2027-04-28'],
+];
+
+/** The first two nights from `from` outside Geordie Bay's fixed peak periods. */
+export function ordinaryDates(from: string): { arrival: string; departure: string } {
+  let arrival = from;
+  for (let i = 0; i < 200; i++) {
+    const departure = addDays(arrival, 2);
+    if (!GEORDIE_PEAKS.some(([start, end]) => arrival < end && departure > start)) {
+      return { arrival, departure };
+    }
+    arrival = addDays(arrival, 1);
+  }
+  throw new Error('No ordinary dates found');
 }

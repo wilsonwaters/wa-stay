@@ -123,6 +123,11 @@ export type WatchNotifications = Pick<
   'notifyWatchFound' | 'notifyWatchPartialFound' | 'notifyWatchSplitFound' | 'notifyWatchHeld'
 >;
 
+/** Why a watch is paused when its provider can't run watches (§12.41). */
+export function unwatchableMessage(manifest: Pick<ProviderManifest, 'shortName'>): string {
+  return `WA Stay can't watch ${manifest.shortName}, so this watch is paused. Check dates on the place's page instead.`;
+}
+
 export interface WatchServiceDeps {
   watches: WatchRepository;
   providers: ProviderRegistry;
@@ -313,8 +318,9 @@ export class WatchService {
 
   /**
    * Activates a watch, due at once. A watch whose auto-hold placed a hold, or whose hold was
-   * paid for, is refused: it would hold the same nights again. So is one whose provider's
-   * notice is not accepted (`NOTICE_REQUIRED`).
+   * paid for, is refused: it would hold the same nights again. So is one whose provider can't
+   * run watches (`CAPABILITY`, §12.41), and one whose provider's notice is not accepted
+   * (`NOTICE_REQUIRED`).
    */
   async activate(id: number): Promise<void> {
     const watch = this.require(id);
@@ -326,7 +332,11 @@ export class WatchService {
           : 'This watch is already booked; create a new watch to look again'
       );
     }
-    if (this.providers.tryGet(watch.providerId)) this.assertNotice(watch.providerId);
+    const registered = this.providers.tryGet(watch.providerId);
+    if (registered && registered.manifest.capabilities.watches !== true) {
+      throw new AppError('CAPABILITY', unwatchableMessage(registered.manifest));
+    }
+    if (registered) this.assertNotice(watch.providerId);
     this.repo.activate(id, this.clock());
     this.changed(id);
   }
@@ -349,6 +359,16 @@ export class WatchService {
   /** Moves when the watch is next due (the scheduler's startup stagger). */
   deferTo(id: number, at: Date): void {
     this.repo.setNextCheckAt(id, at);
+  }
+
+  /**
+   * Pauses a watch whose provider can't run watches (§12.41), saying why: the scheduler never
+   * runs it, so it should not look active.
+   */
+  pauseUnwatchable(id: number, manifest: Pick<ProviderManifest, 'shortName'>): void {
+    this.repo.deactivate(id);
+    this.repo.setLastError(id, unwatchableMessage(manifest));
+    this.changed(id);
   }
 
   /** Marks a watch whose provider is not registered as in error (`UNKNOWN_PROVIDER`). */
