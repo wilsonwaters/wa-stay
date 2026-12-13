@@ -38,6 +38,7 @@ import {
   TRUSTED_SENDER_ID,
   type FakeWebContents,
 } from '@tests/utils/ipc-harness';
+import { futureStay } from '@tests/utils/test-helpers';
 
 jest.mock('electron', () => jest.requireActual('@tests/utils/electron-mocks').electron());
 jest.mock('electron-updater', () =>
@@ -48,8 +49,8 @@ jest.mock('node-machine-id', () => ({ machineIdSync: () => 'test-machine-id' }))
 const { autoUpdater } = jest.requireMock('electron-updater') as { autoUpdater: EventEmitter };
 
 const MINUTE = 60_000;
-const ARRIVAL = '2026-12-01';
-const DEPARTURE = '2026-12-04';
+/** A stay after today: these tests create watches and snipes on the real clock. */
+const { arrival: ARRIVAL, departure: DEPARTURE } = futureStay(3);
 
 describe('letting a hold go over IPC', () => {
   let container: AppContainer;

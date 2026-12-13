@@ -39,8 +39,11 @@ import {
   type FakeProviderOptions,
 } from '@tests/utils/fake-provider';
 import { FakeOpener } from '@tests/utils/fake-provider-windows';
+import { futureStay } from '@tests/utils/test-helpers';
 
 const MINUTE = 60_000;
+/** A stay after today, for the watches and snipes these tests create on the real clock. */
+const STAY = { ...futureStay(3), adults: 2 };
 const GONE = holdGoneMessage('Fake');
 /** Lets pending promise callbacks and the fake's 0 ms timers run, a few turns over. */
 async function drain(): Promise<void> {
@@ -717,7 +720,7 @@ describe('interactive pace for holds (R18)', () => {
 
   it("a snipe's poll checks at background, and its hold is placed at interactive", async () => {
     setUp();
-    const snipe = await h.snipes.create(h.userId, h.snipeInput({ action: 'hold' }));
+    const snipe = await h.snipes.create(h.userId, h.snipeInput({ action: 'hold', stay: STAY }));
     h.snipeRepo.updateStatus(snipe.id, SnipeStatus.SNIPING);
 
     const outcome = await withRequestPriority('background', () => h.snipes.execute(snipe.id));
@@ -729,7 +732,7 @@ describe('interactive pace for holds (R18)', () => {
 
   it("a watch's background check stays background, and its automatic hold is interactive", async () => {
     setUp();
-    const watch = await h.watches.create(h.userId, h.watchInput({ autoHold: true }));
+    const watch = await h.watches.create(h.userId, h.watchInput({ autoHold: true, stay: STAY }));
 
     const result = await withRequestPriority('background', () => h.watches.execute(watch.id));
 
@@ -784,7 +787,7 @@ describe('an estimated expiry, as a hold is placed (R18)', () => {
 
   it("a watch's automatic hold stores it, and its alert gets it", async () => {
     h.fake.scriptHold(estimated('FAKE-E1'));
-    const watch = await h.watches.create(h.userId, h.watchInput({ autoHold: true }));
+    const watch = await h.watches.create(h.userId, h.watchInput({ autoHold: true, stay: STAY }));
 
     const result = await h.watches.execute(watch.id);
 
@@ -803,7 +806,7 @@ describe('an estimated expiry, as a hold is placed (R18)', () => {
 
   it("a snipe's hold stores it, and its alert gets it; an exact one stores none", async () => {
     h.fake.scriptHold(estimated('FAKE-E2'));
-    const snipe = await h.snipes.create(h.userId, h.snipeInput({ action: 'hold' }));
+    const snipe = await h.snipes.create(h.userId, h.snipeInput({ action: 'hold', stay: STAY }));
     h.snipeRepo.updateStatus(snipe.id, SnipeStatus.SNIPING);
 
     await h.snipes.execute(snipe.id);
@@ -819,7 +822,7 @@ describe('an estimated expiry, as a hold is placed (R18)', () => {
       expect.anything()
     );
 
-    const exact = await h.snipes.create(h.userId, h.snipeInput({ action: 'hold' }));
+    const exact = await h.snipes.create(h.userId, h.snipeInput({ action: 'hold', stay: STAY }));
     h.snipeRepo.updateStatus(exact.id, SnipeStatus.SNIPING);
     // The first hold is over, so its nights are free for the second
     h.snipeRepo.finish(snipe.id, SnipeStatus.EXPIRED, SnipeResult.EXPIRED);

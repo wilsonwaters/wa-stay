@@ -28,6 +28,7 @@ import type { ProviderExperiment, ProviderManifest } from '@shared/types/provide
 import { containerSecrets } from '@tests/utils/fake-safe-storage';
 import { createFakeProvider, type FakeProvider } from '@tests/utils/fake-provider';
 import { FakeIpcMain, fakeEvent, TEST_LOGS_DIR } from '@tests/utils/ipc-harness';
+import { futureStay } from '@tests/utils/test-helpers';
 
 jest.mock('electron', () => jest.requireActual('@tests/utils/electron-mocks').electron());
 jest.mock('electron-updater', () =>
@@ -194,7 +195,7 @@ describe('provider experiments over IPC', () => {
       providerId: 'expstay',
       name: 'Banksia snipe',
       location: { externalId: '1', name: 'Banksia Camp' },
-      stay: { arrival: '2026-12-01', departure: '2026-12-03', adults: 2 },
+      stay: { ...futureStay(2), adults: 2 },
       releaseMode: SnipeReleaseMode.CANCELLATION,
     };
 
@@ -222,7 +223,7 @@ describe('provider experiments over IPC', () => {
         providerId: 'expstay',
         name: 'Banksia watch',
         location: { externalId: '1', name: 'Banksia Camp' },
-        stay: { arrival: '2026-12-01', departure: '2026-12-04', adults: 2 },
+        stay: { ...futureStay(3), adults: 2 },
         checkIntervalMinutes: 60,
         autoHold: true,
       });
@@ -248,7 +249,7 @@ describe('provider experiments over IPC', () => {
         providerId: 'expstay',
         name: 'Banksia watch',
         location: { externalId: '1', name: 'Banksia Camp' },
-        stay: { arrival: '2026-12-01', departure: '2026-12-04', adults: 2 },
+        stay: { ...futureStay(3), adults: 2 },
         checkIntervalMinutes: 60,
         autoHold: true,
       });
@@ -294,7 +295,7 @@ describe('provider experiments over IPC', () => {
         providerId: 'expstay',
         name: 'Banksia watch',
         location: { externalId: '1', name: 'Banksia Camp' },
-        stay: { arrival: '2026-12-01', departure: '2026-12-04', adults: 2 },
+        stay: { ...futureStay(3), adults: 2 },
         checkIntervalMinutes: 60,
         autoHold: true,
       });
@@ -321,7 +322,7 @@ describe('provider experiments over IPC', () => {
         providerId: 'expstay',
         name: 'Banksia watch',
         location: { externalId: '1', name: 'Banksia Camp' },
-        stay: { arrival: '2026-12-01', departure: '2026-12-04', adults: 2 },
+        stay: { ...futureStay(3), adults: 2 },
         checkIntervalMinutes: 60,
         autoHold: true,
       });

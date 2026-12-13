@@ -3,6 +3,8 @@
  * Common utilities for tests
  */
 
+import { addDays, todayIn, type CalendarDate } from '@shared/utils/calendar-date';
+
 /**
  * Wait for a condition to be true
  */
@@ -61,6 +63,19 @@ export function randomFutureDate(daysFromNow: number = 30): Date {
   const date = new Date();
   date.setDate(date.getDate() + randomNumber(1, daysFromNow));
   return date;
+}
+
+/**
+ * A stay of `nights` nights arriving `daysAhead` days after today in Perth, for a test that
+ * creates a watch or snipe on the real clock (which refuses an arrival before today), so the
+ * test never goes stale as a fixed date passes.
+ */
+export function futureStay(
+  nights: number,
+  daysAhead: number = 30
+): { arrival: CalendarDate; departure: CalendarDate } {
+  const arrival = addDays(todayIn('Australia/Perth'), daysAhead);
+  return { arrival, departure: addDays(arrival, nights) };
 }
 
 /**
